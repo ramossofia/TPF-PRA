@@ -444,6 +444,16 @@ def pure_pursuit(pose, camino, indice, lookahead=0.35, velocidad=0.18,
     return v, w, i
 
 
+def en_zona_de_llegada(distancia, tolerancia, tolerancia_salida, enganchado):
+    """Histeresis de llegada: se entra a la fase de giro final con
+    distancia <= tolerancia, pero una vez adentro solo se sale si la distancia
+    supera tolerancia_salida. Sin esto, el ruido de la estimacion mientras el
+    robot gira en el lugar lo saca y lo vuelve a meter en la tolerancia, y
+    alterna entre giro final y Pure Pursuit sin avanzar (falso atasco)."""
+    limite = max(tolerancia, tolerancia_salida) if enganchado else tolerancia
+    return distancia <= limite
+
+
 def comando_giro_final(pose, objetivo, tolerancia_angular=0.06, k=1.8,
                        max_angular=0.6):
     error = normalizar_angulo(objetivo[2]-pose[2])
@@ -615,7 +625,9 @@ class MemoriaObstaculos:
 
 class DetectorAtasco:
     """Detecta falta de progreso: si en 'ventana' segundos el robot se desplazo
-    menos de 'min_avance' metros (y no gira) mientras debia avanzar."""
+    menos de 'min_avance' metros mientras debia avanzar. Solo mira la
+    traslacion (girar en el lugar no cuenta como progreso); por eso el nodo no
+    lo consulta durante el giro final en el objetivo."""
 
     def __init__(self, ventana=8.0, min_avance=0.08):
         self.ventana, self.min_avance = ventana, min_avance

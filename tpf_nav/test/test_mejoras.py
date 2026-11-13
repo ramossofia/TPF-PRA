@@ -11,7 +11,7 @@ from tpf_nav.nav_core import (
     Mapa, LocalizadorParticulas, DetectorAtasco, MemoriaObstaculos,
     MonitorLocalizacion, distancia_frontal, limitar_covarianza_inicial,
     motivo_falla_plan, planificar_astar, pure_pursuit, puntos_no_mapeados,
-    ruta_bloqueada)
+    ruta_bloqueada, en_zona_de_llegada)
 from tpf_nav.tools.metricas import gt_a_mapa, resumen_error, offset_constante
 
 
@@ -167,6 +167,21 @@ class TestPlanificacionYControl(unittest.TestCase):
         d.reiniciar()
         res = [d.actualizar(t*0.5, (0.1*t*0.5, 0.0, 0.0)) for t in range(12)]
         self.assertFalse(any(res))
+
+    def test_histeresis_de_llegada(self):
+        # Caso medido en Gazebo: la distancia estimada oscila 0.14-0.19 m
+        # mientras el robot gira en el lugar, con tolerancia 0.16 m.
+        tol, salida = 0.16, 0.32
+        enganchado = False
+        historia = []
+        for d in [0.30, 0.20, 0.15, 0.18, 0.19, 0.14, 0.17, 0.31]:
+            enganchado = en_zona_de_llegada(d, tol, salida, enganchado)
+            historia.append(enganchado)
+        self.assertEqual(historia, [False, False, True, True, True, True, True, True])
+        # Solo se sale si se aleja mas que la tolerancia de salida.
+        self.assertFalse(en_zona_de_llegada(0.33, tol, salida, True))
+        # Sin enganchar, 0.18 m no alcanza para empezar el giro final.
+        self.assertFalse(en_zona_de_llegada(0.18, tol, salida, False))
 
 
 class TestObstaculosNoMapeados(unittest.TestCase):

@@ -20,7 +20,7 @@ from tpf_nav.nav_core import (Mapa, LocalizadorParticulas, DetectorAtasco,
                               distancia_frontal, inversa, limitar_covarianza_inicial,
                               motivo_falla_plan, planificar_astar, pure_pursuit,
                               puntos_no_mapeados, relativo, comando_giro_final,
-                              ruta_bloqueada)
+                              en_zona_de_llegada, ruta_bloqueada)
 
 ESTADOS = ("ESPERANDO_MAPA", "ESPERANDO_POSE", "LISTO", "PLANIFICANDO",
            "SIGUIENDO_RUTA", "EVADIENDO", "RECUPERANDO", "OBJETIVO_ALCANZADO",
@@ -49,7 +49,7 @@ class NavegacionNode(Node):
             "robot_radius": 0.22, "safety_margin": 0.08,
             "max_linear_speed": 0.18, "max_angular_speed": 0.8,
             "linear_accel_limit": 0.25, "angular_accel_limit": 1.2,
-            "lookahead": 0.35, "goal_tolerance": 0.16,
+            "lookahead": 0.35, "goal_tolerance": 0.16, "goal_tolerance_exit": 0.32,
             "yaw_tolerance": 0.06, "k_final_yaw": 1.8,
             "replan_period": 1.0, "control_period": 0.10,
             "laser_x": 0.043, "laser_y": 0.0, "laser_yaw": 3.141592653589793,
@@ -91,6 +91,7 @@ class NavegacionNode(Node):
                                      float(self.p["stuck_min_progress"]))
         self.fallas_plan = 0
         self.recuperaciones = 0
+        self.en_giro_final = False
         self.t_goal = 0.0
         self.t_evade = 0.0
         self.t_recuperacion = 0.0
@@ -228,6 +229,7 @@ class NavegacionNode(Node):
         self.camino = []
         self.indice_camino = 0
         self.fallas_plan = self.recuperaciones = 0
+        self.en_giro_final = False
         self.t_goal = self.ahora()
         self.atasco.reiniciar()
         if self.mapa is None or not self.localizador.inicializado:
@@ -346,6 +348,7 @@ class NavegacionNode(Node):
         self.fallas_plan = 0
         self.camino = ruta
         self.indice_camino = 0
+        self.en_giro_final = False
         self.atasco.reiniciar()
         self.publicar_camino()
         self.cambiar_estado("SIGUIENDO_RUTA", "ruta calculada con A*")
@@ -464,7 +467,10 @@ class NavegacionNode(Node):
             self.cambiar_estado("PLANIFICANDO", "ruta vacia")
             return
         distancia = math.hypot(self.goal[0]-self.pose[0], self.goal[1]-self.pose[1])
-        if distancia <= float(self.p["goal_tolerance"]):
+        self.en_giro_final = en_zona_de_llegada(
+            distancia, float(self.p["goal_tolerance"]),
+            float(self.p["goal_tolerance_exit"]), self.en_giro_final)
+        if self.en_giro_final:
             w, listo = comando_giro_final(
                 self.pose, self.goal, float(self.p["yaw_tolerance"]),
                 float(self.p["k_final_yaw"]), float(self.p["max_angular_speed"]))

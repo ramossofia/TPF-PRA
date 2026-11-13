@@ -44,6 +44,7 @@ tpf_nav:
     angular_accel_limit: 1.2
     lookahead: 0.35
     goal_tolerance: 0.16
+    goal_tolerance_exit: 0.32  # histeresis: una vez en el giro final, solo se sale si se aleja mas que esto
     yaw_tolerance: 0.06
     k_final_yaw: 1.8
 

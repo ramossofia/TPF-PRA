@@ -57,3 +57,17 @@ pruebas locales del paquete. No representa pruebas en Gazebo ni en el robot.
 - **Causa:** el launch de entorno publica una transformacion estatica identidad para visualizar la odometria sin corregir; `tpf_nav` publica la transformacion dinamica estimada por MCL.
 - **Arreglo:** `tpf_nav/launch/nav_sim.launch.py` inicia el bring-up del simulador directamente y no ejecuta el publicador estatico de `custom_map`. Para navegar, no combinar `cafe.launch.py` con `tpf_nav` sin desactivar esa TF estatica.
 - **Estado:** corregido en el launch integrado; verificar en el entorno ROS con `tf2_echo map odom`.
+
+## B-D07 — Falso atasco al llegar al objetivo (sin histeresis en la tolerancia)
+
+- **Sintoma:** en Gazebo (mapa `mapa_bag_sim_2`, pose inicial (0, 0, 0), objetivo (1.5, 0, 90°)) el robot llegaba a ~0.15 m del objetivo y entraba en `RECUPERANDO (sin progreso)`. En 1 de 5 corridas limpias paso 3 veces seguidas, a una de declarar `OBJETIVO_INALCANZABLE`, y tardo 55.6 s en llegar.
+- **Causa:** la distancia estimada al objetivo quedaba justo en el borde de `goal_tolerance` (0.16 m). Al girar en el lugar para el angulo final, el ruido de la estimacion la movia entre 0.14 y 0.19 m; cada vez que salia de la tolerancia volvia a Pure Pursuit, que giraba hacia el final de la ruta en sentido contrario casi sin avanzar (v ~ 0.01 m/s). Alternaba entre los dos modos sin trasladarse, y a los `stuck_window` = 8 s saltaba el detector de atasco, que solo mide traslacion.
+- **Arreglo:** histeresis de llegada (`en_zona_de_llegada` en `nav_core.py`, parametro `goal_tolerance_exit` = 0.32 m). Se entra al giro final con distancia <= `goal_tolerance` y solo se sale si se aleja mas que `goal_tolerance_exit`. Prueba sin ROS `test_histeresis_de_llegada` con la secuencia de distancias medida.
+- **Estado:** resuelto y verificado en Gazebo. Antes: 2 de 5 corridas con recuperacion, tiempo a la meta 13.4-55.6 s. Despues: 0 de 5, tiempo 12.8-13.8 s, error de la estimacion al final 1-10 cm.
+
+## B-D08 — Nodos huerfanos entre corridas de prueba
+
+- **Sintoma:** en una tanda de corridas automaticas el CSV tenia cada instante repetido tres veces y el robot se comportaba distinto.
+- **Causa:** `scripts/stop_sim.sh` del workspace cierra Gazebo pero no los nodos de `tpf_nav`, `map_server` ni `lifecycle_manager`; quedaban tres nodos de navegacion publicando `/amcl_pose` y `/cmd_vel` a la vez.
+- **Arreglo:** al terminar cada corrida, cerrar tambien esos procesos (`pkill -f "tpf_nav|map_server|lifecycle_manager|..."`) y comprobar que no queden antes de lanzar la siguiente. Las corridas contaminadas se descartaron.
+- **Estado:** resuelto en el procedimiento de prueba (no es un bug del paquete).
