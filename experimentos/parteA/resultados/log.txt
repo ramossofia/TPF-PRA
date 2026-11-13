@@ -1,9 +1,0 @@
-[G1_base] base s0: ATE 4.0 cm, prec 95.4%, rec 98.1%, fant 54, 417 ms/upd, 92s
-[G1_base] base s1: ATE 3.3 cm, prec 95.0%, rec 94.6%, fant 58, 441 ms/upd, 97s
-[G1_base] base s2: ATE 4.4 cm, prec 83.2%, rec 84.7%, fant 185, 412 ms/upd, 91s
-[G2_error] solo_odom s0: ATE 248.6 cm, prec 9.7%, rec 5.1%, fant 1152, 12 ms/upd, 3s
-[G2_error] odom_perfecta s0: ATE 4.0 cm, prec 95.4%, rec 98.9%, fant 55, 512 ms/upd, 112s
-[G2_error] odom_perfecta s1: ATE 4.6 cm, prec 95.4%, rec 98.7%, fant 51, 542 ms/upd, 118s
-[G2_error] ruido_rango_0.03 s0: ATE 5.9 cm, prec 95.8%, rec 97.0%, fant 99, 541 ms/upd, 119s
-[G2_error] ruido_rango_0.03 s1: ATE 7.6 cm, prec 87.9%, rec 91.5%, fant 281, 557 ms/upd, 123s
-[G2_error] ruido_rango_0.10 s0: ATE 37.4 cm, prec 65.1%, rec 62.0%, fant 743, 542 ms/upd, 119s

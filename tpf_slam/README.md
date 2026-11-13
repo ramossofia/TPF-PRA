@@ -56,13 +56,7 @@ es la estimación del SLAM.
 Consejos de manejo: andar despacio (≤ 0.2 m/s), girar suave y volver a pasar por zonas
 ya mapeadas para cerrar lazos.
 
-## Prueba offline sin ROS
+## Experimentos y resultados
 
-```bash
-pixi run -e classic python test/sim_sintetico.py --particles 30 --drift 0.03
-```
-
-Usa un laberinto sintético con odometría que deriva. Es útil para estudiar la
-sensibilidad a los hiperparámetros (pregunta 1) y el costo de cómputo (pregunta 7).
-Primer resultado: el error final de la odometría es 0.78 m y el del SLAM 0.04 m,
-con unos 80 ms por actualización usando 30 partículas.
+Los experimentos de la Parte A (sensibilidad, atribución de error, grilla, velocidad, revisita, cómputo) y la
+prueba sintética sin ROS están resumidos en `Resumen_Experimentos_TPF_PRA.pdf`, en la raíz del repositorio.

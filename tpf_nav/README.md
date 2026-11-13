@@ -10,7 +10,7 @@ seguimiento Pure Pursuit, deteccion reactiva de obstaculos y una maquina de esta
 - Nodo ROS 2 en `tpf_nav/nav_node.py`.
 - Launch de mapa + navegacion: `launch/nav.launch.py`.
 - Launch de simulacion + mapa + navegacion: `launch/nav_sim.launch.py`.
-- Pruebas sinteticas ejecutables sin ROS: `test/test_nav_core.py`.
+- Pruebas sinteticas ejecutables sin ROS: `test/test_nav_core.py`, `test/test_mejoras.py` y `test/test_nodo_lazo_cerrado.py` (32 pruebas en total).
 - **No se declara validacion de integracion en Gazebo ni en robot real**: el ZIP de trabajo incluye ahora `custom_map`, los mapas de referencia y los paquetes del TP parcial, pero siguen dependiendo del paquete externo `yahboom_rosmaster_gazebo` y del bring-up Classic/Fortress instalado en el workspace.
 
 ## 2. Dependencias
@@ -142,14 +142,16 @@ movimiento autonomo.
 
 ## 9. Pruebas sin ROS
 
+Desde la raiz del repositorio (un archivo por vez, no hace falta pytest):
+
 ```bash
-python3 tpf_nav/test/test_nav_core.py
+python3 tpf_nav/test/test_nav_core.py            # 7 pruebas: A*, filtro, Pure Pursuit, angulo final
+python3 tpf_nav/test/test_mejoras.py             # 19 pruebas: convergencia, obstaculos, atasco, metricas
+python3 tpf_nav/test/test_nodo_lazo_cerrado.py   # 6 pruebas: nodo con ROS simulado (stubs) y robot cinematico
 ```
 
-Las pruebas verifican A* con apertura y con barrera cerrada, inicializacion y
-prediccion del filtro de particulas, Pure Pursuit y correccion de orientacion
-final. No prueban la integracion ROS, la simulacion, el modelo real de robot ni
-el comportamiento fisico de la evasion.
+Verifican la logica de `nav_core.py` y la maquina de estados con un LIDAR sintetico. No prueban la integracion
+ROS real, la simulacion en Gazebo, el modelo del robot real ni el comportamiento fisico de la evasion.
 
 ## 10. Evaluacion reproducible y CSV
 
