@@ -1,0 +1,65 @@
+tpf_nav:
+  ros__parameters:
+    map_topic: /map
+    odom_topic: /calc_odom
+    scan_topic: /scan
+    cmd_vel_topic: /cmd_vel
+    initial_pose_topic: /initialpose
+    goal_topic: /goal_pose
+    map_frame: map
+    base_frame: base_link
+
+    # Localizacion Monte Carlo
+    num_particles: 400
+    sigma_hit: 0.18
+    alpha_x: 0.03
+    alpha_y: 0.03
+    alpha_theta: 0.04
+    max_position_uncertainty: 0.8
+    max_yaw_uncertainty: 0.7
+    loc_grace_s: 5.0            # sin LOCALIZACION_PERDIDA justo tras /initialpose
+    loc_lost_hold_s: 2.0        # incertidumbre alta sostenida antes de declarar perdida
+    init_max_std_xy: 0.35       # acota la covarianza por defecto de RViz (sigma 0.5 m)
+    init_max_std_yaw: 0.30
+    # Convergencia del filtro
+    z_rand: 0.05
+    likelihood_exponent: 0.5    # templado (<1 aplana la verosimilitud)
+    random_fraction: 0.05       # particulas re-sembradas en cada remuestreo
+    inject_std: 0.30
+    min_move_xy: 0.03           # no corregir con el LIDAR si el robot casi no se movio
+    min_move_yaw: 0.03
+    update_rate_hz: 0.0         # 0 = una correccion por scan; >0 limita la frecuencia
+
+    # Geometria y seguridad (ajustar al robot real)
+    robot_radius: 0.22
+    safety_margin: 0.08
+    laser_x: 0.043
+    laser_y: 0.0
+    laser_yaw: 3.141592653589793
+
+    # Control y tolerancias
+    max_linear_speed: 0.18
+    max_angular_speed: 0.8
+    linear_accel_limit: 0.25
+    angular_accel_limit: 1.2
+    lookahead: 0.35
+    goal_tolerance: 0.16
+    yaw_tolerance: 0.06
+    k_final_yaw: 1.8
+
+    # Obstaculos dinamicos
+    path_proximity_weight: 3.0  # costo extra de A* cerca de paredes
+    path_proximity_dist: 0.6
+    obstacle_map_tolerance: 0.25  # un retorno a >0.25 m de toda pared del mapa es "nuevo"
+    obstacle_ttl: 6.0
+    emergency_stop_distance: 0.30
+    evade_timeout: 20.0
+    replan_period: 1.0
+    max_plan_failures: 3
+    goal_timeout: 240.0
+    stuck_window: 8.0
+    stuck_min_progress: 0.08
+    recovery_spin_time: 5.0
+    max_recoveries: 3
+
+    control_period: 0.10
