@@ -21,6 +21,7 @@ def generate_launch_description():
     scan_topic = LaunchConfiguration("scan_topic")
     cmd_vel_topic = LaunchConfiguration("cmd_vel_topic")
     rviz = LaunchConfiguration("rviz")
+    params_file = LaunchConfiguration("params_file")
 
     map_server = Node(
         package="nav2_map_server", executable="map_server", name="map_server",
@@ -35,7 +36,7 @@ def generate_launch_description():
     )
     nav = Node(
         package="tpf_nav", executable="nav", name="tpf_nav", output="screen",
-        parameters=[os.path.join(pkg, "config", "nav.yaml"),
+        parameters=[params_file,
                     {"use_sim_time": use_sim_time, "odom_topic": odom_topic,
                      "scan_topic": scan_topic, "cmd_vel_topic": cmd_vel_topic}],
     )
@@ -52,5 +53,8 @@ def generate_launch_description():
         DeclareLaunchArgument("scan_topic", default_value="/scan"),
         DeclareLaunchArgument("cmd_vel_topic", default_value="/cmd_vel"),
         DeclareLaunchArgument("rviz", default_value="true"),
+        DeclareLaunchArgument(
+            "params_file", default_value=os.path.join(pkg, "config", "nav.yaml"),
+            description="YAML de parametros de tpf_nav (por defecto config/nav.yaml)"),
         map_server, lifecycle, nav, rviz_node,
     ])

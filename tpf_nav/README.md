@@ -115,7 +115,7 @@ Visualizaciones: `/nav_path` (ruta), `/amcl_pose` (pose estimada), `/nav_state`
 | `/amcl_pose` | `geometry_msgs/PoseStamped` | Estimacion de pose |
 | `/nav_path` | `nav_msgs/Path` | Ruta global calculada |
 | `/nav_state` | `std_msgs/String` | Estado de la maquina |
-| `/nav_uncertainty` | `Float32MultiArray` | sigma X, sigma Y, sigma yaw, N efectivo |
+| `/nav_uncertainty` | `Float32MultiArray` | sigma X, sigma Y, sigma yaw, N efectivo, tiempo de la actualizacion del filtro (s) |
 | `/nav_plan_time` | `Float32` | Tiempo de A* de la ultima planificacion |
 
 El nodo publica TF `map -> odom`. Debe existir una unica autoridad para ese

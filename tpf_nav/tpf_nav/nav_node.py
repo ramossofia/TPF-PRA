@@ -253,6 +253,7 @@ class NavegacionNode(Node):
         if self.odom_anterior is not None:
             delta = relativo(self.odom_anterior, self.odom)
         self.odom_anterior = self.odom
+        inicio_filtro = time.perf_counter()
         pose = self.localizador.actualizar(
             delta, msg.ranges, self.scan_angulos, msg.range_min, msg.range_max,
             (float(self.p["laser_x"]), float(self.p["laser_y"]),
@@ -264,7 +265,8 @@ class NavegacionNode(Node):
             sx, sy, st = self.localizador.incertidumbre()
             diag = Float32MultiArray()
             diag.data = [float(sx), float(sy), float(st),
-                         float(self.localizador.n_efectivo)]
+                         float(self.localizador.n_efectivo),
+                         float(time.perf_counter() - inicio_filtro)]
             self.incertidumbre_pub.publish(diag)
 
     def publicar_pose(self):

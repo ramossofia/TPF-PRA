@@ -1,0 +1,24 @@
+[G7_sens] sigma_hit=0.03 s0: ATE 1.9 cm, prec 95.1%, rec 99.1%, fant 53, 246 ms/upd, 54s
+[G7_sens] sigma_hit=0.05 s0: ATE 2.4 cm, prec 95.0%, rec 99.0%, fant 58, 245 ms/upd, 54s
+[G7_sens] sigma_hit=0.15 s0: ATE 5.3 cm, prec 95.2%, rec 94.7%, fant 54, 240 ms/upd, 53s
+[G7_sens] sigma_hit=0.3 s0: ATE 5.6 cm, prec 84.5%, rec 84.3%, fant 183, 233 ms/upd, 51s
+[G7_sens] likelihood_exponent=0.05 s0: ATE 5.2 cm, prec 94.8%, rec 98.3%, fant 63, 228 ms/upd, 50s
+[G7_sens] likelihood_exponent=0.5 s0: ATE 3.5 cm, prec 95.4%, rec 98.0%, fant 53, 226 ms/upd, 50s
+[G7_sens] likelihood_exponent=1.0 s0: ATE 3.5 cm, prec 88.5%, rec 89.5%, fant 131, 223 ms/upd, 49s
+[G7_sens] alpha_scale=0.0 s0: ATE 4.9 cm, prec 95.7%, rec 94.2%, fant 60, 219 ms/upd, 48s
+[G7_sens] alpha_scale=0.5 s0: ATE 3.9 cm, prec 92.0%, rec 94.8%, fant 96, 221 ms/upd, 49s
+[G7_sens] alpha_scale=2.0 s0: ATE 3.1 cm, prec 95.3%, rec 98.3%, fant 53, 222 ms/upd, 49s
+[G7_sens] alpha_scale=4.0 s0: ATE 3.6 cm, prec 95.0%, rec 94.4%, fant 56, 222 ms/upd, 49s
+[G7_sens] update=0.05 s0: ATE 3.5 cm, prec 94.8%, rec 98.2%, fant 60, 232 ms/upd, 82s
+[G7_sens] update=0.2 s0: ATE 4.3 cm, prec 94.8%, rec 94.6%, fant 55, 256 ms/upd, 34s
+[G7_sens] update=0.4 s0: ATE 4.2 cm, prec 95.6%, rec 93.7%, fant 50, 243 ms/upd, 18s
+[G7_sens] match_window=3.0 s0: ATE 234.2 cm, prec 71.5%, rec 37.8%, fant 185, 196 ms/upd, 43s
+[G7_sens] match_window=4.5 s0: ATE 5.3 cm, prec 88.8%, rec 90.9%, fant 164, 212 ms/upd, 47s
+[G7_sens] match_refinements=2 s0: ATE 4.3 cm, prec 94.2%, rec 94.9%, fant 125, 223 ms/upd, 49s
+[G7_sens] resample_threshold=0.1 s0: ATE 4.9 cm, prec 93.3%, rec 98.2%, fant 81, 225 ms/upd, 49s
+[G7_sens] resample_threshold=0.9 s0: ATE 3.9 cm, prec 94.4%, rec 98.1%, fant 63, 227 ms/upd, 50s
+[G7_sens] l_occ=0.4_l_free=-0.2 s0: ATE 4.1 cm, prec 95.1%, rec 93.8%, fant 51, 223 ms/upd, 49s
+[G7_sens] l_occ=1.2_l_free=-0.7 s0: ATE 3.4 cm, prec 95.8%, rec 98.2%, fant 53, 220 ms/upd, 48s
+[G7_sens] max_map_range=3.0 s0: ATE 136.2 cm, prec 10.1%, rec 1.7%, fant 302, 94 ms/upd, 21s
+[G7_sens] max_map_range=12.0 s0: ATE 2.1 cm, prec 91.6%, rec 99.1%, fant 208, 355 ms/upd, 78s
+FIN

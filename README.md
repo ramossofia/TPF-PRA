@@ -4,10 +4,11 @@ Contenido del repositorio (solo lo necesario para ejecutar las Partes A y B):
 
 | Carpeta | Para qué sirve |
 |---|---|
-| `tpf_slam/` | **Parte A.** FastSLAM con grilla de ocupación. Incluye el mapa ya exportado en `tpf_slam/maps/mapa_bag_sim_2.{yaml,pgm}`. |
+| `tpf_slam/` | **Parte A.** FastSLAM con grilla de ocupación. Mapa final: `tpf_slam/maps/mapa_cafe.{yaml,pgm}` (café completo, generado en vivo). `mapa_bag_sim_2` es el mapa anterior, incompleto. |
 | `tpf_nav/` | **Parte B.** Localización Monte Carlo, A*, Pure Pursuit, evasión de obstáculos y máquina de estados. |
 | `custom_map/` | Mundo del café, modelos y launch del simulador (lo usan los launch de A y B). |
 | `tp_parcial/` | Paquete del TP parcial. En A y B solo se usa su nodo `ground_truth_path` (camino real en RViz). No lanzar su filtro de partículas ni su EKF junto con `tpf_nav`. |
+| `RESULTADOS_EXPERIMENTOS.md` | Experimentos del 14/11 (G7/G8, calidad de `mapa_cafe`, todas las preguntas de la B medidas con `tpf_nav`). Datos en `resultados_experimentos/`. |
 | `Resumen_Experimentos_TPF_PRA.pdf` | Todos los experimentos, resultados, bitácora y notas para el informe. |
 
 ## Dependencias que NO vienen en el repositorio
@@ -55,7 +56,7 @@ Con el simulador ya iniciado: `ros2 launch tpf_nav nav.launch.py map:=/ruta/abso
 
 - No lanzar `custom_map/launch/cafe.launch.py` junto con `tpf_nav`: publica una TF estática `map -> odom` que choca con la TF estimada.
 - `custom_map/maps/my_map.yaml` y `my_map3.yaml` son mapas de referencia del TP parcial; no son el mapa exportado de la Parte A.
-- El mapa `tpf_slam/maps/mapa_bag_sim_2` sale de un bag que no recorrió todo el café (falta el muro sur y parte del este). Para la entrega, grabar un recorrido completo y reexportar el mapa.
+- El mapa `tpf_slam/maps/mapa_bag_sim_2` sale de un bag que no recorrió todo el café (falta el muro sur y parte del este). El mapa de entrega es `mapa_cafe`; resultados de ambos en `RESULTADOS_EXPERIMENTOS.md`.
 - `tpf_nav` solo se probó sin ROS (32 pruebas) y los launch de `tpf_slam` y `tpf_nav` no se probaron en ROS 2/Gazebo.
 
 ## Pruebas sin ROS

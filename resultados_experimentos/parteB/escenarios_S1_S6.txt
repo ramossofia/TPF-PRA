@@ -1,0 +1,74 @@
+[S1_objetivos_sucesivos_v3]
+     -2.6s  ESPERANDO_POSE
+     -2.0s  LISTO
+      0.0s  -> goal (2.4,-7.25,180°)
+      0.0s  PLANIFICANDO
+      0.1s  SIGUIENDO_RUTA
+     54.4s  OBJETIVO_ALCANZADO
+     70.0s  -> goal (-3.5,-10.3,90°)
+     70.0s  PLANIFICANDO
+     70.1s  SIGUIENDO_RUTA
+    116.2s  OBJETIVO_ALCANZADO
+    140.0s  -> goal (-3.0,4.0,0°)
+    140.0s  PLANIFICANDO
+    140.1s  SIGUIENDO_RUTA
+    229.4s  OBJETIVO_ALCANZADO
+   final real=(-2.99,3.80,6°) a 0.20 m / 6° del ultimo objetivo
+   recorrido 28.7 m en 231 s | error loc medio 0.040 max 0.079 m | inclinacion max 0.1° | min dist a centro de mesa 0.57 m
+[S2_cambio_a_mitad_v3]
+     -2.7s  ESPERANDO_POSE
+     -2.0s  LISTO
+      0.0s  -> goal (-3.5,-8.0,0°)
+      0.0s  PLANIFICANDO
+      0.1s  SIGUIENDO_RUTA
+      8.0s  -> goal (2.5,5.0,90°)
+      8.0s  PLANIFICANDO
+      8.1s  SIGUIENDO_RUTA
+     56.5s  OBJETIVO_ALCANZADO
+   final real=(2.41,4.81,84°) a 0.21 m / 6° del ultimo objetivo
+   recorrido 7.2 m en 58 s | error loc medio 0.061 max 0.192 m | inclinacion max 0.1° | min dist a centro de mesa 1.00 m
+[S3a_inalcanzable_afuera_v3]
+     -2.5s  ESPERANDO_POSE
+     -2.0s  LISTO
+      0.0s  -> goal (-8.0,0.0,0°)
+      0.0s  PLANIFICANDO
+      2.1s  OBJETIVO_INALCANZABLE
+   final real=(-0.00,0.00,0°) a 8.00 m / 0° del ultimo objetivo
+   recorrido 0.0 m en 5 s | error loc medio 0.024 max 0.024 m | inclinacion max 0.1° | min dist a centro de mesa 1.68 m
+[S3b_inalcanzable_poste_v3]
+     -2.6s  ESPERANDO_POSE
+     -2.0s  LISTO
+      0.0s  -> goal (0.5,-1.6,0°)
+      0.0s  PLANIFICANDO
+      2.1s  OBJETIVO_INALCANZABLE
+   final real=(-0.00,0.00,0°) a 1.68 m / 0° del ultimo objetivo
+   recorrido 0.0 m en 5 s | error loc medio 0.040 max 0.040 m | inclinacion max 0.1° | min dist a centro de mesa 1.68 m
+[S4_obstaculo_nuevo_v3] spawn caja: ok
+     -2.6s  ESPERANDO_POSE
+     -2.0s  LISTO
+      0.0s  -> goal (0.0,4.0,90°)
+      0.0s  PLANIFICANDO
+      0.1s  SIGUIENDO_RUTA
+      2.4s  EVADIENDO
+      2.4s  SIGUIENDO_RUTA
+     30.1s  OBJETIVO_ALCANZADO
+   final real=(0.08,3.77,95°) a 0.24 m / 5° del ultimo objetivo
+   recorrido 4.0 m en 32 s | error loc medio 0.081 max 0.115 m | inclinacion max 0.1° | min dist a centro de mesa 1.68 m
+[S5_cerca_de_mesa_v3]
+     -2.7s  ESPERANDO_POSE
+     -2.0s  LISTO
+      0.0s  -> goal (1.2,-2.3,0°)
+      0.0s  PLANIFICANDO
+      0.1s  SIGUIENDO_RUTA
+     20.8s  OBJETIVO_ALCANZADO
+   final real=(1.13,-2.15,-5°) a 0.16 m / 5° del ultimo objetivo
+   recorrido 2.6 m en 22 s | error loc medio 0.022 max 0.047 m | inclinacion max 0.1° | min dist a centro de mesa 0.60 m
+[S6_pose_inicial_erronea_v3]
+     -2.7s  ESPERANDO_POSE
+     -2.0s  LISTO
+      0.0s  -> goal (1.5,-3.0,0°)
+      0.0s  PLANIFICANDO
+      0.1s  SIGUIENDO_RUTA
+     24.7s  OBJETIVO_ALCANZADO
+   final real=(1.40,-2.82,-5°) a 0.20 m / 5° del ultimo objetivo
+   recorrido 3.3 m en 26 s | error loc medio 0.070 max 0.090 m | inclinacion max 0.1° | min dist a centro de mesa 0.62 m

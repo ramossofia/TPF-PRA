@@ -83,6 +83,7 @@ def _armar(context):
             "scan_topic": cfg.get("scan_topic", "/scan"),
             "cmd_vel_topic": cfg.get("cmd_vel_topic", "/cmd_vel"),
             "rviz": cfg.get("rviz", "true"),
+            **({"params_file": cfg["params_file"]} if cfg.get("params_file") else {}),
         }.items()))
     return acciones
 
@@ -100,5 +101,7 @@ def generate_launch_description():
                               description="vacio = topico por backend"),
         DeclareLaunchArgument("scan_topic", default_value="/scan"),
         DeclareLaunchArgument("cmd_vel_topic", default_value="/cmd_vel"),
+        DeclareLaunchArgument("params_file", default_value="",
+                              description="vacio = config/nav.yaml de tpf_nav"),
         OpaqueFunction(function=_armar),
     ])
