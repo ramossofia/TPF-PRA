@@ -30,7 +30,7 @@ source install/setup.bash
 ```bash
 ros2 launch tpf_slam slam_sim.launch.py                    # Gazebo + FastSLAM + RViz
 ros2 run teleop_twist_keyboard teleop_twist_keyboard       # en otra terminal: recorrer TODO el entorno
-ros2 run nav2_map_server map_saver_cli -f maps/mapa_cafe \
+ros2 run nav2_map_server map_saver_cli --free 0.196 -f maps/mapa_cafe \
   --ros-args -p map_subscribe_transient_local:=true        # guardar el mapa al terminar
 ```
 

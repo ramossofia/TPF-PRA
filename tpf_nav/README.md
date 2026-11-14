@@ -30,7 +30,7 @@ Primero generar y guardar el mapa de la Parte A. Con SLAM activo y el mapa
 publicado en `/map`:
 
 ```bash
-ros2 run nav2_map_server map_saver_cli -f /ruta/absoluta/mapa_parte_a \
+ros2 run nav2_map_server map_saver_cli --free 0.196 -f /ruta/absoluta/mapa_parte_a \
   --ros-args -p map_subscribe_transient_local:=true
 ```
 

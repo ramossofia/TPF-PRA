@@ -46,7 +46,7 @@ pixi run -e classic ros2 launch tpf_slam slam_real.launch.py use_sim_time:=true
 pixi run -e classic ros2 bag play <bag> --clock
 
 # Guardar el mapa (cuando el recorrido está completo)
-pixi run -e classic ros2 run nav2_map_server map_saver_cli -f maps/mapa_cafe \
+pixi run -e classic ros2 run nav2_map_server map_saver_cli --free 0.196 -f maps/mapa_cafe \
   --ros-args -p map_subscribe_transient_local:=true
 ```
 

@@ -71,3 +71,10 @@ pruebas locales del paquete. No representa pruebas en Gazebo ni en el robot.
 - **Causa:** `scripts/stop_sim.sh` del workspace cierra Gazebo pero no los nodos de `tpf_nav`, `map_server` ni `lifecycle_manager`; quedaban tres nodos de navegacion publicando `/amcl_pose` y `/cmd_vel` a la vez.
 - **Arreglo:** al terminar cada corrida, cerrar tambien esos procesos (`pkill -f "tpf_nav|map_server|lifecycle_manager|..."`) y comprobar que no queden antes de lanzar la siguiente. Las corridas contaminadas se descartaron.
 - **Estado:** resuelto en el procedimiento de prueba (no es un bug del paquete).
+
+## B-D09 — El mapa guardado cargaba lo desconocido como libre
+
+- **Sintoma:** con `mapa_cafe` (guardado con `map_saver_cli` por defecto), un objetivo fuera del cafe, en (-8, 0), en zona nunca vista, no daba `OBJETIVO_INALCANZABLE`: A* encontraba ruta y el robot salia hacia la puerta sur. El mismo A* fuera de ROS, leyendo el `.pgm`, devolvia "sin ruta".
+- **Causa:** `map_saver_cli` escribe lo desconocido con gris 205 y `free_thresh: 0.25` en el YAML. Al cargarlo, `map_server` convierte 205 en ocupacion (255-205)/255 = 0.196, que es menor que 0.25, y lo toma como libre. Medido con `map_server`: 0 celdas desconocidas con 0.25 contra 276 924 con 0.196. El planificador trata lo desconocido como no transitable, pero nunca lo recibia como desconocido.
+- **Arreglo:** `free_thresh: 0.196` en `tpf_slam/maps/mapa_cafe.yaml` (el mismo valor que tenia `mapa_bag_sim_2.yaml`). Los README indican guardar con `map_saver_cli --free 0.196`.
+- **Estado:** resuelto. Importante para la Parte C: guardar el mapa del aula con `--free 0.196` o corregir el YAML antes de navegar.
