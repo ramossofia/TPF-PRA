@@ -1,0 +1,16 @@
+# El robot arranca mirando un cono rojo a traves de un hueco de 0,30 m en una
+# pared (x = 1,5, de y = -3 a y = 3). La linea recta esta bloqueada para el
+# robot: tiene que rodear la pared por el norte o por el sur (~8 m).
+nombre: hueco_frente
+mapa_base: mapa_cafe
+pose_inicial: [0.0, 0.0, 0.0]
+conos:
+  - {x: 2.60, y: 0.00, color: rojo}
+  - {x: 0.80, y: 1.50, color: naranja}     # distractor del lado del robot
+  - {x: 3.20, y: -1.00, color: azul}
+paredes:
+  espesor: 0.10
+  altura: 0.60
+  segmentos:
+    - [1.50, -3.0, 1.50, -0.15]
+    - [1.50, 0.15, 1.50, 3.0]

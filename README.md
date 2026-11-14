@@ -1,11 +1,12 @@
-# TPF-PRA — Partes A y B
+# TPF-PRA — Partes A, B y C
 
-Contenido del repositorio (solo lo necesario para ejecutar las Partes A y B):
+Contenido del repositorio:
 
 | Carpeta | Para qué sirve |
 |---|---|
 | `tpf_slam/` | **Parte A.** FastSLAM con grilla de ocupación. Mapa final: `tpf_slam/maps/mapa_cafe.{yaml,pgm}` (café completo, generado en vivo). `mapa_bag_sim_2` es el mapa anterior, incompleto. |
 | `tpf_nav/` | **Parte B.** Localización Monte Carlo, A*, Pure Pursuit, evasión de obstáculos y máquina de estados. |
+| `tpf_conos/` | **Parte C.** Detector de conos rojos, exploración por cobertura de cámara y navegación al cono sobre `tpf_nav`. Checklist del lab en `tpf_conos/docs/checklist_lab.md`. |
 | `custom_map/` | Mundo del café, modelos y launch del simulador (lo usan los launch de A y B). |
 | `tp_parcial/` | Paquete del TP parcial. En A y B solo se usa su nodo `ground_truth_path` (camino real en RViz). No lanzar su filtro de partículas ni su EKF junto con `tpf_nav`. |
 | `RESULTADOS_EXPERIMENTOS.md` | Experimentos del 14/11 (G7/G8, calidad de `mapa_cafe`, todas las preguntas de la B medidas con `tpf_nav`). Datos en `resultados_experimentos/`. |
@@ -22,7 +23,7 @@ Tienen que estar en el workspace de la materia: `yahboom_rosmaster_gazebo`, `yah
 Desde la raíz del workspace (en el entorno pixi del proyecto, usar los mismos `build_*`/`install_*`):
 
 ```bash
-colcon build --symlink-install --packages-select custom_map tp_parcial tpf_slam tpf_nav
+colcon build --symlink-install --packages-select custom_map tp_parcial tpf_slam tpf_nav tpf_conos
 source install/setup.bash
 ```
 
@@ -51,6 +52,18 @@ Con el simulador ya iniciado: `ros2 launch tpf_nav nav.launch.py map:=/ruta/abso
 
 3. En RViz2: **2D Pose Estimate** y luego **2D Goal Pose**. Detalles, tópicos y parámetros en `tpf_nav/README.md`.
 4. Para medir una corrida: `ros2 run tpf_nav registrar_evaluacion ...` y `ros2 run tpf_nav analizar_evaluacion ...` (ver `tpf_nav/README.md`, sección 10).
+
+## Parte C — Conos rojos
+
+```bash
+# Simulación (macOS no renderiza la cámara: se usa un detector simulado con la pose real)
+ros2 launch tpf_conos mision_sim.launch.py escenario:=huecos        # cono detrás de una pared con hueco
+# Robot real, con el mapa del aula
+ros2 launch tpf_conos mision_real.launch.py map:=$HOME/mapa_aula.yaml log:=$HOME/mision.jsonl
+```
+
+Detalles en `tpf_conos/README.md`. Corridas de simulación en `resultados_experimentos/parteC/sim/`
+(resumen: `python3 tpf_conos/tpf_conos/tools/evaluar_mision.py <log.jsonl> tpf_conos/escenarios/<esc>.yaml`).
 
 ## Advertencias
 

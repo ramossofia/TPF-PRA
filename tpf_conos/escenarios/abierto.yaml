@@ -1,0 +1,15 @@
+# Escenario sin paredes extra: dos conos rojos y distractores en el cafe.
+# Sirve para medir exploracion, falsos positivos y precision de llegada.
+nombre: abierto
+mapa_base: mapa_cafe
+pose_inicial: [0.0, 0.0, 0.0]
+conos:
+  - {x: -3.50, y: -8.50, color: rojo}
+  - {x: 2.80, y: 5.50, color: rojo}
+  - {x: -2.50, y: -1.00, color: naranja}
+  - {x: 1.00, y: -9.50, color: naranja}
+  - {x: 2.00, y: 2.50, color: azul}
+paredes:
+  espesor: 0.10
+  altura: 0.60
+  segmentos: []

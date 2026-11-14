@@ -1,0 +1,19 @@
+# Escenario de prueba de Parte C sobre el cafe.
+# Una pared con un hueco de 0,30 m (la camara ve a traves, el robot de
+# 0,44 m de diametro no pasa) separa al cono rojo del punto de partida.
+# El robot tiene que rodear la pared por el paso del este (x 2,6..4,1).
+# Distractores: conos naranjas (el mas parecido al rojo) y uno azul.
+nombre: huecos
+mapa_base: mapa_cafe
+pose_inicial: [0.0, 0.0, 0.0]
+conos:
+  - {x: 0.30, y: -3.90, color: rojo}      # detras del hueco
+  - {x: -2.50, y: -1.00, color: naranja}
+  - {x: 2.60, y: -5.20, color: naranja}
+  - {x: 2.00, y: 2.50, color: azul}
+paredes:
+  espesor: 0.10
+  altura: 0.60
+  segmentos:
+    - [-5.05, -3.0, 0.15, -3.0]           # [x0, y0, x1, y1]
+    - [0.45, -3.0, 2.60, -3.0]            # hueco entre x=0,15 y x=0,45

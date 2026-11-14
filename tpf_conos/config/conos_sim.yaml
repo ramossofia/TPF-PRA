@@ -1,0 +1,39 @@
+# Parametros de la mision y del detector simulado (Gazebo Classic, cafe).
+mision_conos:
+  ros__parameters:
+    odom_topic: /calc_odom
+    cam_x: 0.105
+    cam_y: 0.0
+    cam_yaw: 0.0
+    fov_h: 1.2              # campo horizontal que se considera "mirado"
+    rango_cobertura: 3.0    # hasta donde una zona cuenta como vista (< rango del detector)
+    max_w_obs: 0.35         # rad/s; cuadros tomados girando mas rapido se descartan
+    compuerta: 0.45
+    min_obs: 3
+    min_lapso: 0.8
+    max_fallos: 4
+    radio_seguro: 0.35
+    paso_candidatos: 1.0
+    ganancia_min_m2: 0.75
+    costo_giro: 2.0
+    sectores: 6
+    pausa_mirar: 1.5
+    giro_inicial: true
+    standoff: 0.55
+    pausa_en_cono: 3.0
+    buscar_todos: true
+    tiempo_max: 1200.0
+
+detector_falso:
+  ros__parameters:
+    gt_topic: /odom
+    frecuencia: 2.0         # como la camara simulada de la catedra
+    cam_x: 0.105
+    fov_h: 1.2
+    rango_max: 4.0
+    p_det: 0.9
+    p_naranja: 0.03
+    tasa_fp: 0.03
+    sigma_rumbo: 0.02
+    sigma_dist_rel: 0.06
+    max_w: 0.6

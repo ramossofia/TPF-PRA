@@ -1,0 +1,10 @@
+{"x": 0.012309032113225427, "y": -0.02553754355747128, "t": 0.0, "evento": "inicio"}
+{"desde": "INICIANDO", "hacia": "MIRANDO", "motivo": "6 sectores con algo por ver", "t": 0.0, "evento": "estado"}
+{"id": 2, "x": 0.46, "y": -3.994, "n": 3, "t": 23.4, "evento": "confirmado"}
+{"id": 2, "x": 0.46, "y": -3.994, "goal": [0.968, -3.783, -2.749], "camino_dist": 6.61, "dist_recta": 4.01, "rodea": true, "t": 23.6, "evento": "ir_a_cono"}
+{"desde": "MIRANDO", "hacia": "YENDO_A_CONO", "motivo": "cono #2 en (0.46, -3.99); aproximacion (0.97, -3.78) a 6.6 m de camino; en linea recta esta a 4.0 m: se rodea la pared", "t": 23.6, "evento": "estado"}
+{"id": 2, "x": 0.312, "y": -3.964, "t": 55.0, "evento": "cono_actualizado"}
+{"id": 2, "cono": [0.286, -3.893], "pose": [0.961, -3.711, -2.735], "dist_estimada": 0.699, "t": 67.8, "evento": "llegada"}
+{"desde": "YENDO_A_CONO", "hacia": "EN_CONO", "motivo": "llegue al cono #2 (a 0.70 m segun la estimacion)", "t": 67.8, "evento": "estado"}
+{"desde": "EN_CONO", "hacia": "TERMINADO", "motivo": "cono rojo alcanzado", "t": 71.0, "evento": "estado"}
+{"motivo": "cono rojo alcanzado", "cobertura": 0.237, "duracion": 71.0, "conos": [[1, "candidato", 3.9, 0.19, 1], [2, "visitado", 0.27, -3.89, 31], [3, "candidato", 3.75, -1.82, 1]], "cuadros": 142, "cuadros_girando": 20, "obs": 37, "obs_en_pared": 0, "llegadas": [[2, 0.29, -3.89]], "t": 71.0, "evento": "fin"}

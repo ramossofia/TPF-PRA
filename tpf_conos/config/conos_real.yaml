@@ -1,0 +1,55 @@
+# Robot real en el aula. Lo marcado con VERIFICAR se ajusta en el lab
+# (ver docs/checklist_lab.md).
+mision_conos:
+  ros__parameters:
+    odom_topic: /odom
+    pose_inicial: [0.0]     # sin pose fija: se da con "2D Pose Estimate" en RViz
+    cam_x: 0.105            # VERIFICAR con una cinta: camara respecto del centro
+    cam_y: 0.0
+    cam_yaw: 0.0
+    fov_h: 1.2              # D435 color ~69 grados
+    rango_cobertura: 2.5
+    max_w_obs: 0.30
+    compuerta: 0.45
+    min_obs: 3
+    min_lapso: 0.8
+    max_fallos: 5
+    radio_seguro: 0.35
+    paso_candidatos: 0.8    # el aula es mas chica que el cafe
+    ganancia_min_m2: 0.5
+    costo_giro: 1.5
+    sectores: 6
+    pausa_mirar: 1.5
+    giro_inicial: true
+    standoff: 0.55
+    pausa_en_cono: 3.0
+    buscar_todos: false     # para el video: termina en el primer cono rojo
+    tiempo_max: 900.0
+
+detector_conos:
+  ros__parameters:
+    image_topic: /cam_1/color/image_raw          # VERIFICAR con ros2 topic list
+    camera_info_topic: /cam_1/color/camera_info
+    depth_topic: ""             # sin camara de profundidad: distancia por piso/tamano + LIDAR
+    max_edad_profundidad: 0.5   # solo aplica si se pone un depth_topic
+    scan_topic: /scan
+    usar_lidar: true
+    max_hz: 5.0
+    cam_x: 0.105
+    cam_y: 0.0
+    cam_yaw: 0.0
+    laser_x: 0.043
+    laser_yaw: 3.141592653589793
+    rango_max: 4.0
+    # Umbrales de color: ajustarlos con ajustar_hsv sobre el rosbag del aula
+    v_rojo_h_bajo_max: 8
+    v_rojo_h_alto_min: 170
+    v_s_min: 120
+    v_v_min: 60
+    v_naranja_h_max: 22
+    v_fraccion_naranja_max: 0.35
+    v_area_min_px: 40
+    v_conicidad_max: 0.6      # ancho arriba / ancho abajo; conos 0,2-0,35, cajas/mochilas ~1
+    v_altura_cono: 0.30       # VERIFICAR: medir los conos del aula
+    v_altura_camara: 0.13     # VERIFICAR: lente al piso
+    v_pitch_camara: 0.0       # VERIFICAR: positivo = inclinada hacia abajo
