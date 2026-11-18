@@ -117,13 +117,17 @@ class Explorador:
       ahi se gira solo hacia los sectores que todavia tienen algo por ver."""
 
     def __init__(self, mapa, radio_seguro=0.35, paso=1.0, rango=3.5,
-                 n_rayos=144, ganancia_min_m2=0.75, costo_giro=2.0):
+                 n_rayos=144, ganancia_min_m2=0.75, costo_giro=2.0, prohibido=None):
         self.mapa = mapa
         self.rango = rango
         self.n_rayos = n_rayos
         self.ganancia_min = ganancia_min_m2 / mapa.resolucion ** 2
         self.costo_giro = costo_giro
         self.seguro = mapa.libre & (mapa.distancia >= radio_seguro)
+        if prohibido is not None:
+            # Zonas prohibidas (islas de mesas): ni candidatos ni caminos por ahi.
+            # La vista no se bloquea: la camara si ve entre las patas.
+            self.seguro &= ~np.asarray(prohibido, dtype=bool)
         self.vistos = np.zeros(mapa.libre.shape, dtype=bool)
         self.descartados = set()
         paso_c = max(1, int(round(paso / mapa.resolucion)))

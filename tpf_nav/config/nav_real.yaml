@@ -66,3 +66,10 @@ tpf_nav:
     max_recoveries: 3
 
     control_period: 0.10
+
+    # REAL: el Wi-Fi corta /scan hasta ~28 s cuando se recibe la imagen. Si no
+    # llega un scan en este tiempo (7,4 Hz -> ~4 scans perdidos) el robot frena.
+    scan_timeout: 0.6
+    # Zonas prohibidas (islas de mesas y sillas): la ruta la pasa el launch
+    # (tpf_conos/maps/mapa_aula_v2_zonas.yaml). "" = sin zonas.
+    keepout_file: ""

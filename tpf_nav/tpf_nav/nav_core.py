@@ -291,6 +291,71 @@ def inflar_obstaculos(mapa, radio):
     return salida
 
 
+def dilatar(mascara, radio, resolucion):
+    """Agranda una mascara booleana `radio` metros (disco)."""
+    mascara = np.asarray(mascara, dtype=bool)
+    radio_celdas = int(math.ceil(radio / resolucion))
+    if radio_celdas <= 0 or not mascara.any():
+        return mascara.copy()
+    yy, xx = np.ogrid[-radio_celdas:radio_celdas+1, -radio_celdas:radio_celdas+1]
+    disco = (xx*xx + yy*yy) <= radio_celdas**2
+    if ndimage is not None:
+        return ndimage.binary_dilation(mascara, structure=disco)
+    alto, ancho = mascara.shape
+    salida = mascara.copy()
+    for dy, dx in zip(*np.nonzero(disco)):
+        dy, dx = int(dy) - radio_celdas, int(dx) - radio_celdas
+        salida[max(0, dy):alto+min(0, dy), max(0, dx):ancho+min(0, dx)] |= \
+            mascara[max(0, -dy):alto-max(0, dy), max(0, -dx):ancho-max(0, dx)]
+    return salida
+
+
+def mascara_poligonos(mapa, poligonos, margen=0.0):
+    """Celdas del mapa cuyo centro cae dentro de alguno de los poligonos
+    (listas de (x, y) en metros, frame del mapa), agrandadas `margen` metros.
+    Se usa para las zonas prohibidas: islas de mesas y sillas que el LIDAR
+    solo ve como patas sueltas y que el planificador cruzaria entre pata y pata."""
+    salida = np.zeros((mapa.alto, mapa.ancho), dtype=bool)
+    if not poligonos:
+        return salida
+    filas, cols = np.mgrid[0:mapa.alto, 0:mapa.ancho]
+    xs = mapa.origen_x + (cols + 0.5) * mapa.resolucion
+    ys = mapa.origen_y + (filas + 0.5) * mapa.resolucion
+    for pol in poligonos:
+        dentro = np.zeros_like(salida)
+        n = len(pol)
+        for i in range(n):
+            (x1, y1), (x2, y2) = pol[i], pol[(i + 1) % n]
+            if y1 == y2:
+                continue
+            cruza = (y1 > ys) != (y2 > ys)
+            x_corte = x1 + (ys - y1) * (x2 - x1) / (y2 - y1)
+            dentro ^= cruza & (xs < x_corte)
+        salida |= dentro
+    return dilatar(salida, margen, mapa.resolucion) if margen > 0 else salida
+
+
+def cargar_zonas(ruta):
+    """Lee un YAML de zonas prohibidas:
+        margen: 0.25
+        zonas:
+          - nombre: isla_1
+            puntos: [[x1, y1], [x2, y2], [x3, y3], ...]
+    Devuelve (lista de poligonos, margen). Ruta vacia -> ([], 0.0)."""
+    if not ruta:
+        return [], 0.0
+    import yaml
+    with open(ruta) as f:
+        datos = yaml.safe_load(f) or {}
+    poligonos = []
+    for zona in datos.get("zonas", []) or []:
+        puntos = [(float(p[0]), float(p[1])) for p in zona["puntos"]]
+        if len(puntos) < 3:
+            raise ValueError(f"zona {zona.get('nombre', '?')}: hacen falta 3 puntos o mas")
+        poligonos.append(puntos)
+    return poligonos, float(datos.get("margen", 0.0))
+
+
 def planificar_astar(mapa, inicio, objetivo, radio_robot=0.22, mascara_extra=None,
                      peso_cercania=0.0, distancia_cercania=0.6):
     """A* 8-conexo. Devuelve una lista de poses XY en metros o [] si no hay ruta.

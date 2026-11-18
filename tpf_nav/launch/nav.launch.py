@@ -22,6 +22,7 @@ def generate_launch_description():
     cmd_vel_topic = LaunchConfiguration("cmd_vel_topic")
     rviz = LaunchConfiguration("rviz")
     params_file = LaunchConfiguration("params_file")
+    keepout_file = LaunchConfiguration("keepout_file")
 
     map_server = Node(
         package="nav2_map_server", executable="map_server", name="map_server",
@@ -38,7 +39,8 @@ def generate_launch_description():
         package="tpf_nav", executable="nav", name="tpf_nav", output="screen",
         parameters=[params_file,
                     {"use_sim_time": use_sim_time, "odom_topic": odom_topic,
-                     "scan_topic": scan_topic, "cmd_vel_topic": cmd_vel_topic}],
+                     "scan_topic": scan_topic, "cmd_vel_topic": cmd_vel_topic,
+                     "keepout_file": keepout_file}],
     )
     rviz_node = Node(
         package="rviz2", executable="rviz2", name="rviz2", output="screen",
@@ -56,5 +58,8 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "params_file", default_value=os.path.join(pkg, "config", "nav.yaml"),
             description="YAML de parametros de tpf_nav (por defecto config/nav.yaml)"),
+        DeclareLaunchArgument(
+            "keepout_file", default_value="",
+            description="YAML de zonas prohibidas (poligonos en el frame del mapa); vacio = ninguna"),
         map_server, lifecycle, nav, rviz_node,
     ])

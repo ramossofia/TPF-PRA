@@ -8,7 +8,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from tpf_nav.nav_core import (Mapa, LocalizadorParticulas, planificar_astar,
-                              pure_pursuit, comando_giro_final, normalizar_angulo)
+                              pure_pursuit, comando_giro_final, normalizar_angulo,
+                              mascara_poligonos, cargar_zonas)
 
 
 def mapa_laberinto():
@@ -86,6 +87,52 @@ class TestNavegacion(unittest.TestCase):
         self.assertGreater(w, 0.0)
         w, listo = comando_giro_final((0.0, 0.0, 0.48), (0.0, 0.0, 0.5))
         self.assertTrue(listo)
+
+    def test_mascara_poligonos_y_margen(self):
+        mapa = mapa_laberinto()
+        cuadrado = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+        m = mascara_poligonos(mapa, [cuadrado])
+        f, c = mapa.mundo_a_celda(0.0, 0.0)
+        self.assertTrue(m[f, c])
+        f, c = mapa.mundo_a_celda(1.2, 0.0)
+        self.assertFalse(m[f, c])
+        self.assertAlmostEqual(m.sum() * mapa.resolucion**2, 4.0, delta=0.2)
+        con_margen = mascara_poligonos(mapa, [cuadrado], margen=0.3)
+        self.assertTrue(con_margen[f, c])
+        self.assertFalse(mascara_poligonos(mapa, []).any())
+
+    def test_astar_rodea_zona_prohibida(self):
+        # Mapa vacio con una "isla" prohibida en el medio: sin zona la ruta
+        # va recta; con zona la rodea y ningun punto cae adentro.
+        n = 80
+        data = np.zeros((n, n), dtype=np.int16)
+        data[0, :] = data[-1, :] = data[:, 0] = data[:, -1] = 100
+        mapa = Mapa(data, n, n, 0.1, -4.0, -4.0)
+        isla = [(-0.5, -2.0), (0.5, -2.0), (0.5, 2.0), (-0.5, 2.0)]
+        zona = mascara_poligonos(mapa, [isla], margen=0.25)
+        recta = planificar_astar(mapa, (-2.0, 0.0, 0.0), (2.0, 0.0, 0.0), radio_robot=0.2)
+        rodea = planificar_astar(mapa, (-2.0, 0.0, 0.0), (2.0, 0.0, 0.0), radio_robot=0.2,
+                                 mascara_extra=zona)
+        def pisa_isla(ruta):   # revisa los tramos, no solo los vertices
+            for (x0, y0), (x1, y1) in zip(ruta, ruta[1:]):
+                for k in np.linspace(0.0, 1.0, 20):
+                    x, y = x0 + k*(x1-x0), y0 + k*(y1-y0)
+                    if abs(x) < 0.5 and abs(y) < 2.0:
+                        return True
+            return False
+        self.assertTrue(pisa_isla(recta))
+        self.assertGreaterEqual(len(rodea), 2)
+        self.assertFalse(pisa_isla(rodea))
+
+    def test_zonas_del_aula_cargan(self):
+        ruta = os.path.join(os.path.dirname(__file__), "..", "..", "tpf_conos", "maps",
+                            "mapa_aula_v2_zonas.yaml")
+        if not os.path.exists(ruta):
+            self.skipTest("sin tpf_conos al lado")
+        poligonos, margen = cargar_zonas(ruta)
+        self.assertEqual(len(poligonos), 2)
+        self.assertGreater(margen, 0.0)
+        self.assertEqual(cargar_zonas(""), ([], 0.0))
 
 
 if __name__ == "__main__":

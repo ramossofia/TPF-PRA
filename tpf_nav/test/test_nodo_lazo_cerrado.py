@@ -135,12 +135,16 @@ def mapa_sala(n=100, res=0.1):
 class Mundo:
     """Robot diferencial perfecto + LIDAR sintetico alrededor del nodo."""
 
-    def __init__(self, obstaculo_en=None, params=None):
+    def __init__(self, obstaculo_en=None, params=None, corte_scan=None, zonas=None):
         self.datos = mapa_sala()
         self.mapa_real = Mapa(self.datos, 100, 100, 0.1, 0.0, 0.0)
         self.nodo = nav_node.NavegacionNode()
         self.nodo._params.update(params or {})
         self.nodo.p.update(params or {})
+        if zonas:
+            self.nodo.poligonos_zonas, self.nodo.margen_zonas = zonas, 0.1
+        self.corte_scan = corte_scan         # (t_inicio, t_fin): no llega /scan
+        self.cmds = []                       # (t, v, w, x, y)
         self.pose = [2.0, 3.0, 0.0]
         self.obst = []
         self.obstaculo_en = obstaculo_en     # (t, x, y, r)
@@ -191,10 +195,12 @@ class Mundo:
                      angle_increment=2*math.pi/180, range_min=0.05, range_max=8.0)
         scan.header = _Auto(stamp=_Auto(sec=int(t), nanosec=int((t % 1)*1e9)))
         self._odom()
-        self.nodo.scan_cb(scan)
+        if not (self.corte_scan and self.corte_scan[0] <= t < self.corte_scan[1]):
+            self.nodo.scan_cb(scan)
         self.nodo.control_cb()
         cmd = self.nodo.cmd_pub.msgs[-1]
         v, w = cmd.linear.x, cmd.angular.z
+        self.cmds.append((t, v, w, self.pose[0], self.pose[1]))
         self.pose[2] += w*dt
         self.pose[0] += v*math.cos(self.pose[2])*dt
         self.pose[1] += v*math.sin(self.pose[2])*dt
@@ -265,6 +271,44 @@ class TestNodoLazoCerrado(unittest.TestCase):
         w.correr(150)
         self.assertNotIn("EVADIENDO", w.estados)
         self.assertEqual(w.nodo.estado, "OBJETIVO_ALCANZADO", w.estados)
+
+    def test_corte_de_scan_frena_y_despues_llega(self):
+        # Como en el aula: /scan deja de llegar 20 s en medio de la ruta.
+        t0 = Reloj.t
+        corte = (t0 + 4.0, t0 + 24.0)
+        w = Mundo(params={"scan_timeout": 0.6, "goal_timeout": 60.0}, corte_scan=corte)
+        w.poner_goal(8.0, 3.0, 0.0)
+        w.correr(150)
+        # Desde 0,6 s despues del corte (+0,5 s de margen) hasta que vuelve: quieto.
+        quieto = [(v, wz) for t, v, wz, _, _ in w.cmds if corte[0] + 1.1 <= t < corte[1]]
+        self.assertTrue(quieto)
+        self.assertTrue(all(v == 0.0 and wz == 0.0 for v, wz in quieto))
+        xs = [x for t, _, _, x, _ in w.cmds if corte[0] + 1.1 <= t < corte[1]]
+        self.assertLess(max(xs) - min(xs), 1e-9)
+        # El tiempo parado no cuenta para goal_timeout (60 s con 20 s de corte).
+        self.assertEqual(w.nodo.estado, "OBJETIVO_ALCANZADO", w.estados)
+        self.assertNotIn("LOCALIZACION_PERDIDA", w.estados)
+
+    def test_sin_watchdog_sigue_avanzando_a_ciegas(self):
+        # Referencia (simulacion, scan_timeout = 0): durante el corte el robot
+        # sigue moviendose con el ultimo scan; por eso en el real va activado.
+        t0 = Reloj.t
+        corte = (t0 + 4.0, t0 + 14.0)
+        w = Mundo(corte_scan=corte)
+        w.poner_goal(8.0, 3.0, 0.0)
+        w.correr(20, hasta=())
+        xs = [x for t, _, _, x, _ in w.cmds if corte[0] + 1.1 <= t < corte[1]]
+        self.assertGreater(max(xs) - min(xs), 0.3)
+
+    def test_zona_prohibida_se_rodea(self):
+        # Una "isla" que corta el camino recto de (2,3) a (8,3).
+        isla = [(4.5, 1.5), (5.5, 1.5), (5.5, 4.5), (4.5, 4.5)]
+        w = Mundo(zonas=[isla])
+        w.poner_goal(8.0, 3.0, 0.0)
+        w.correr(180)
+        self.assertEqual(w.nodo.estado, "OBJETIVO_ALCANZADO", w.estados)
+        adentro = [(x, y) for _, _, _, x, y in w.cmds if 4.5 < x < 5.5 and 1.5 < y < 4.5]
+        self.assertFalse(adentro, adentro[:3])
 
 
 if __name__ == "__main__":

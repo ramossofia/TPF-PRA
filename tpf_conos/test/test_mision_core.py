@@ -12,7 +12,7 @@ import yaml
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, ".."))
 sys.path.insert(0, os.path.join(AQUI, "..", "..", "tpf_nav"))
-from tpf_nav.nav_core import Mapa  # noqa: E402
+from tpf_nav.nav_core import Mapa, mascara_poligonos  # noqa: E402
 from tpf_conos.mision_core import Explorador, Rastreador, en_campo_de_vision  # noqa: E402
 from tpf_conos.tools.mapa_escenario import leer_pgm  # noqa: E402
 
@@ -82,6 +82,21 @@ def test_exploracion_avanza_y_termina():
     print(f"   exploracion simulada: {puntos} puntos, cobertura {cob:.0%}, "
           f"{time.time() - t0:.1f} s de calculo")
     assert vp is None and cob > 0.85
+
+
+def test_zona_prohibida_sin_candidatos_ni_aproximacion():
+    # Una zona prohibida alrededor del origen: no quedan candidatos de
+    # exploracion adentro y los puntos de aproximacion a un cono pegado a la
+    # zona quedan afuera; la linea de vista no cambia (la camara ve a traves).
+    zona = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+    prohibido = mascara_poligonos(MAPA, [zona], margen=0.35)
+    e = Explorador(MAPA, prohibido=prohibido)
+    for f, c in e.candidatos:
+        x, y = MAPA.celda_a_mundo(f, c)
+        assert not (abs(x) < 1.0 and abs(y) < 1.0), (x, y)
+    pts = e.puntos_de_aproximacion(1.2, 0.0, 3.0, 2.0)
+    assert pts and all(not prohibido[MAPA.mundo_a_celda(x, y)] for x, y, _ in pts)
+    assert e.linea_de_vista(-0.5, 0.0, 0.5, 0.0) == Explorador(MAPA).linea_de_vista(-0.5, 0.0, 0.5, 0.0)
 
 
 def test_campo_de_vision():

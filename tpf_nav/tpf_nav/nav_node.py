@@ -20,7 +20,8 @@ from tpf_nav.nav_core import (Mapa, LocalizadorParticulas, DetectorAtasco,
                               distancia_frontal, inversa, limitar_covarianza_inicial,
                               motivo_falla_plan, planificar_astar, pure_pursuit,
                               puntos_no_mapeados, relativo, comando_giro_final,
-                              en_zona_de_llegada, ruta_bloqueada)
+                              en_zona_de_llegada, ruta_bloqueada, cargar_zonas,
+                              mascara_poligonos)
 
 ESTADOS = ("ESPERANDO_MAPA", "ESPERANDO_POSE", "LISTO", "PLANIFICANDO",
            "SIGUIENDO_RUTA", "EVADIENDO", "RECUPERANDO", "OBJETIVO_ALCANZADO",
@@ -65,6 +66,11 @@ class NavegacionNode(Node):
             "max_plan_failures": 3, "goal_timeout": 240.0,
             "stuck_window": 8.0, "stuck_min_progress": 0.08,
             "recovery_spin_time": 5.0, "max_recoveries": 3,
+            # Robot real: si /scan deja de llegar (cortes de Wi-Fi) el robot se
+            # frena hasta que vuelva. 0 = desactivado (simulacion).
+            "scan_timeout": 0.0,
+            # YAML con poligonos donde no se planifica (islas de mesas/sillas).
+            "keepout_file": "",
         }
         for nombre, valor in defaults.items():
             self.declare_parameter(nombre, valor)
@@ -111,6 +117,13 @@ class NavegacionNode(Node):
         self.ultima_v = 0.0
         self.ultima_w = 0.0
         self.ultimo_comando_t = None
+        self.t_scan_rx = None           # reloj del nodo al recibir el ultimo /scan
+        self.t_corte_scan = None        # inicio del corte de /scan en curso
+        self.zonas = None               # mascara de zonas prohibidas (inflada)
+        self.poligonos_zonas, self.margen_zonas = cargar_zonas(self.p["keepout_file"])
+        if self.poligonos_zonas:
+            self.get_logger().info(
+                f"{len(self.poligonos_zonas)} zonas prohibidas de {self.p['keepout_file']}")
 
         qos_mapa = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
                               durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -175,6 +188,12 @@ class NavegacionNode(Node):
                              msg.info.resolution, msg.info.origin.position.x,
                              msg.info.origin.position.y)
             self.localizador.establecer_mapa(self.mapa)
+            if self.poligonos_zonas:
+                # Margen del archivo + radio del robot: la mascara extra de A*
+                # no se infla sola, y el cuerpo no debe entrar a la zona.
+                self.zonas = mascara_poligonos(
+                    self.mapa, self.poligonos_zonas,
+                    self.margen_zonas + self._radio_planificacion())
             if self.localizador.inicializado:
                 self.cambiar_estado("LISTO", "mapa actualizado")
             else:
@@ -240,6 +259,7 @@ class NavegacionNode(Node):
 
     def scan_cb(self, msg):
         self.scan = msg
+        self.t_scan_rx = self.ahora()
         self.scan_angulos = msg.angle_min + np.arange(len(msg.ranges))*msg.angle_increment
         if self.mapa is None or not self.localizador.inicializado or self.odom is None:
             return
@@ -319,9 +339,10 @@ class NavegacionNode(Node):
         if self.pose is None or self.goal is None or self.mapa is None:
             return False
         t = self.ahora()
-        extra = None
+        extra = self.zonas
         if dinamico:
-            extra = self.memoria.mascara(self.mapa, t, self._radio_planificacion())
+            dinamicos = self.memoria.mascara(self.mapa, t, self._radio_planificacion())
+            extra = dinamicos if extra is None else (extra | dinamicos)
         inicio_plan = time.perf_counter()
         ruta = planificar_astar(
             self.mapa, self.pose, self.goal,
@@ -406,6 +427,8 @@ class NavegacionNode(Node):
             return
         if self.estado == "LISTO":
             self.cambiar_estado("PLANIFICANDO", "hay objetivo")
+        if self._esperar_scan(t):
+            return
         if t - self.t_goal > float(self.p["goal_timeout"]):
             self.publicar_parada()
             self.cambiar_estado("OBJETIVO_INALCANZABLE",
@@ -430,6 +453,32 @@ class NavegacionNode(Node):
 
         if self.estado in ("SIGUIENDO_RUTA", "EVADIENDO"):
             self._seguir_o_evadir(t)
+
+    def _esperar_scan(self, t):
+        """Watchdog de /scan. Si el ultimo scan llego hace mas de scan_timeout
+        el robot se frena: seguir con un LIDAR viejo es avanzar a ciegas. No se
+        cambia el estado (la mision lo lee); al volver el scan se descuenta el
+        tiempo parado de los timeouts y se reinicia el detector de atasco."""
+        limite = float(self.p["scan_timeout"])
+        if limite <= 0.0:
+            return False
+        viejo = self.t_scan_rx is None or t - self.t_scan_rx > limite
+        if viejo:
+            self.publicar_parada()
+            if self.t_corte_scan is None:
+                self.t_corte_scan = t
+                self.get_logger().warn(
+                    f"/scan sin datos hace mas de {limite:.1f} s: robot frenado hasta que vuelva")
+            return True
+        if self.t_corte_scan is not None:
+            parado = t - self.t_corte_scan
+            self.t_corte_scan = None
+            self.t_goal += parado
+            self.t_evade += parado
+            self.t_recuperacion += parado
+            self.atasco.reiniciar()
+            self.get_logger().info(f"/scan volvio despues de {parado:.1f} s; se sigue")
+        return False
 
     def _seguir_o_evadir(self, t):
         pts = self._actualizar_obstaculos(t)
@@ -502,14 +551,26 @@ class NavegacionNode(Node):
 
 
 def main(args=None):
-    rclpy.init(args=args)
+    # Sin el manejador de senales de rclpy: con el de por defecto, Ctrl+C invalida
+    # el contexto antes del finally y la parada final no se publica (el robot
+    # real seguiria con el ultimo /cmd_vel). Asi el Ctrl+C llega como
+    # KeyboardInterrupt con el contexto todavia valido.
+    try:
+        from rclpy.signals import SignalHandlerOptions
+        rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
+    except (ImportError, TypeError):
+        rclpy.init(args=args)
     nodo = NavegacionNode()
     try:
         rclpy.spin(nodo)
     except KeyboardInterrupt:
         pass
     finally:
-        nodo.publicar_parada()
+        for _ in range(3):
+            try:
+                nodo.publicar_parada()
+            except Exception:
+                break
         nodo.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

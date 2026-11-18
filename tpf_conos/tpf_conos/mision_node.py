@@ -34,7 +34,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import String
 from visualization_msgs.msg import Marker, MarkerArray
 
-from tpf_nav.nav_core import Mapa
+from tpf_nav.nav_core import Mapa, cargar_zonas, mascara_poligonos
 from tpf_conos.mision_core import (Explorador, Rastreador, componer,
                                    en_campo_de_vision, inversa, normalizar)
 
@@ -71,6 +71,8 @@ class Mision(Node):
             "standoff": 0.55, "pausa_en_cono": 3.0,
             "buscar_todos": True, "tiempo_max": 1200.0,
             "log_path": "",
+            # YAML de zonas prohibidas (el mismo que usa tpf_nav); "" = ninguna
+            "zonas_file": "",
         }
         for k, v in d.items():
             self.declare_parameter(k, v)
@@ -164,11 +166,18 @@ class Mision(Node):
     def mapa_cb(self, msg):
         self.mapa = Mapa(msg.data, msg.info.width, msg.info.height, msg.info.resolution,
                          msg.info.origin.position.x, msg.info.origin.position.y)
+        prohibido = None
+        poligonos, margen = cargar_zonas(self.p["zonas_file"])
+        if poligonos:
+            prohibido = mascara_poligonos(self.mapa, poligonos,
+                                          margen + float(self.p["radio_seguro"]))
+            self.get_logger().info(f"{len(poligonos)} zonas prohibidas de {self.p['zonas_file']}")
         self.exp = Explorador(self.mapa, float(self.p["radio_seguro"]),
                               float(self.p["paso_candidatos"]),
                               float(self.p["rango_cobertura"]),
                               ganancia_min_m2=float(self.p["ganancia_min_m2"]),
-                              costo_giro=float(self.p["costo_giro"]))
+                              costo_giro=float(self.p["costo_giro"]),
+                              prohibido=prohibido)
         self.get_logger().info(f"Mapa recibido; {len(self.exp.candidatos)} puntos candidatos")
 
     def odom_cb(self, msg):
