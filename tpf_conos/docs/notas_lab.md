@@ -65,7 +65,7 @@ Valores cargados en `tpf_conos/config/conos_real.yaml` y `tpf_nav/config/nav_rea
 
 ## Paso 3: Rosbag
 - Bag: `bag_conos_aula` (245 MiB, 22 min, 11:18–11:40). Grabado desde la compu del labo por Wi‑Fi.
-  **No está en el repo** (GitHub no acepta archivos de más de 100 MB): Drive → LINK_PENDIENTE
+  **No está en el repo** (GitHub no acepta archivos de más de 100 MB): [Drive](https://drive.google.com/drive/folders/1wGdsl7XL0n9Xe1OIdc2aBS3OEytSudfA?usp=drive_link) (carpeta `bag_conos_aula` con el `.db3` y el `metadata.yaml`)
   Las imágenes extraídas del bag están en `resultados_experimentos/parteC/real/imgs_aula/`.
 - Contenido: conos rojos, naranjas y azules, más cajas rojas como distractores. Al final, un cono rojo a
   ~1, 2 y 3 m **medidos a ojo** (no había cinta); la distancia real se puede sacar del `/scan` del bag.
