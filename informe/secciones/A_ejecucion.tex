@@ -1,0 +1,26 @@
+% =====================================================================
+\section{Cómo correr el trabajo}
+\label{sec:ejecucion}
+
+Los paquetes van en un workspace de ROS~2 Humble y se compilan con
+\topico{colcon build -{}-symlink-install}. Robot real: guía paso a paso en
+\topico{tpf\_conos/docs/guia\_lab\_2.md}.
+
+\begin{footnotesize}
+\begin{verbatim}
+# Parte A: SLAM en la simulacion
+ros2 launch tpf_slam slam_sim.launch.py
+# Parte B: navegacion en la simulacion
+ros2 launch tpf_nav nav_sim.launch.py
+# Parte C: simulacion con detector simulado
+ros2 launch tpf_conos mision_sim.launch.py \
+     escenario:=huecos
+# Parte C: robot real (mapa y zonas por defecto)
+ros2 launch tpf_slam slam_real.launch.py
+ros2 launch tpf_conos nav_real.launch.py
+ros2 launch tpf_conos mision_real.launch.py \
+     log:=$HOME/mision1.jsonl
+\end{verbatim}
+\end{footnotesize}
+
+\pendiente{Revisar los argumentos de cada launch antes de entregar.}

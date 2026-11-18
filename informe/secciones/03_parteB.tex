@@ -1,0 +1,80 @@
+% =====================================================================
+% Parte B: navegación autónoma (consigna PRA_TPFinal_Parte_B.pdf, sección 2)
+% Datos: RESULTADOS_EXPERIMENTOS.md y resultados_experimentos/parteB/
+% =====================================================================
+\section{Parte B: navegación autónoma}
+\label{sec:parteB}
+
+\subsection{Localización}
+\pendiente{Método de localización elegido y por qué (filtro de partículas sobre el mapa de la
+Parte~A, inicializado con 2D Pose Estimate; \citealp{thrun2005probabilistic}). Modificaciones al filtro vainilla para ayudar a la
+convergencia.}
+
+\subsection{Planificación y seguimiento}
+\pendiente{A* \citep{hart1968astar} con inflado por el radio del robot y costo por cercanía a paredes;
+pure pursuit \citep{coulter1992purepursuit};
+ángulo final; replanificación ante un nuevo objetivo.}
+
+\subsection{Obstáculos no mapeados}
+\pendiente{Detección de retornos del LIDAR que el mapa no explica, memoria con vencimiento,
+freno de emergencia, replanificación y recuperación por atasco.}
+
+\subsection{Máquina de estados}
+\pendiente{Estados de \topico{tpf\_nav} y transiciones (ESPERANDO\_MAPA, ESPERANDO\_POSE, LISTO,
+PLANIFICANDO, SIGUIENDO\_RUTA, EVADIENDO, RECUPERANDO, OBJETIVO\_ALCANZADO,
+OBJETIVO\_INALCANZABLE, LOCALIZACION\_PERDIDA). Conviene una figura con el diagrama.}
+
+\subsection{Resultados}
+\pendiente{Tanda de corridas en la simulación (escenarios S1--S6): tasa de llegada, error final de
+posición y ángulo, tiempos.}
+
+\subsection{Dificultades}
+\pendiente{}
+
+\subsection{Preguntas}
+
+\pregunta{1}{¿Qué tan sensible a hiperparámetros es el método que eligieron? ¿Por qué?}
+\pendiente{}
+
+\pregunta{2}{¿Tuvieron que hacer un proceso de tuneo de parámetros? ¿Qué criterio utilizaron para
+determinar si un conjunto de parámetros era mejor que otro?}
+\pendiente{}
+
+\pregunta{3}{¿Qué tan importante es la estimación inicial de la posición del robot? ¿Qué ocurre si
+el filtro comienza con una posición inicial incorrecta?}
+\pendiente{}
+
+\pregunta{4}{¿Qué sucede con la localización cuando el robot se desplaza a una zona que no está
+correctamente representada en el mapa?}
+\pendiente{}
+
+\pregunta{5}{¿Qué fuente de información resulta más importante para la localización: la odometría
+o las mediciones del sensor? ¿Cómo cambia esto dependiendo de la situación?}
+\pendiente{}
+
+\pregunta{6}{¿Cómo afecta la velocidad del robot a la precisión de la localización?}
+\pendiente{}
+
+\pregunta{7}{¿Qué sucede si el mapa utilizado para localizar al robot contiene errores? ¿Cómo se
+propagan esos errores a la estimación de posición?}
+\pendiente{}
+
+\pregunta{8}{¿Cómo evaluaron cuantitativamente la calidad de la localización? ¿Qué métrica
+utilizaron y por qué?}
+\pendiente{}
+
+\pregunta{9}{¿Qué ocurre si se aumenta o disminuye la frecuencia con la que se actualiza la
+estimación de posición?}
+\pendiente{}
+
+\pregunta{10}{¿El método de localización elegido podría funcionar con un mapa generado por otro
+algoritmo de SLAM? ¿Qué condiciones deberían cumplirse?}
+\pendiente{}
+
+\pregunta{11}{¿Qué diferencias observaron entre la localización en simulación y en el robot real?
+¿A qué atribuyen esas diferencias?}
+\pendiente{Ver notas del lab (tpf\_conos/docs/notas\_lab.md, días 1 y 2).}
+
+\pregunta{12}{¿Cómo afecta la calidad del mapa utilizado por el algoritmo de localización a la
+precisión de la estimación de posición?}
+\pendiente{}

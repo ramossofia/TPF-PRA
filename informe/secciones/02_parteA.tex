@@ -1,0 +1,68 @@
+% =====================================================================
+% Parte A: SLAM (consigna PRA_TPFinal_Parte_A.pdf, sección 4)
+% Datos: RESULTADOS_EXPERIMENTOS.md y resultados_experimentos/parteA/
+% =====================================================================
+\section{Parte A: SLAM}
+\label{sec:parteA}
+
+\subsection{Método elegido}
+\pendiente{Qué método de SLAM y por qué (FastSLAM con grilla de ocupación por partícula, \citealp{montemerlo2002fastslam,grisetti2007gmapping}). No hace
+falta explicar el método en detalle.}
+
+\subsection{Modificaciones al filtro}
+\pendiente{Cambios respecto del filtro vainilla para ayudar a la convergencia (scan matching,
+actualización solo al moverse, remuestreo por $N_\text{eff}$, etc.).}
+
+\subsection{Mapas obtenidos}
+\pendiente{Mapa del café (simulación) y del aula (robot real, día de lab 17/11): figuras y
+métricas de calidad contra el mundo.}
+
+% Ejemplo de figura a una columna (para dos columnas usar figure*):
+% \begin{figure}[t]
+%   \centering
+%   \includegraphics[width=\columnwidth]{parteA/mapa_cafe.png}
+%   \caption{Mapa del café generado con \topico{tpf\_slam}.}
+%   \label{fig:mapa_cafe}
+% \end{figure}
+
+\subsection{Dificultades}
+\pendiente{Dificultades de desarrollo que hubo que resolver.}
+
+\subsection{Preguntas}
+
+\pregunta{1}{¿Qué tan sensible a hiperparámetros es el método que eligieron? ¿Por qué?}
+\pendiente{}
+
+\pregunta{2}{¿Tuvieron que hacer un proceso de tuneo de parámetros?}
+\pendiente{}
+
+\pregunta{3}{¿Al momento de hacer el mapeo, observaron alguna dependencia entre el recorrido que
+tomaban o la velocidad a la que avanzaban y el resultado del mapa?}
+\pendiente{}
+
+\pregunta{4}{¿Qué fuentes de error tuvieron mayor impacto en la calidad del mapa: la odometría, el
+sensor o el propio algoritmo de SLAM? ¿Cómo lo determinaron?}
+\pendiente{}
+
+\pregunta{5}{¿Qué ocurre si el robot vuelve a pasar por una zona que ya había recorrido? ¿El
+algoritmo logra corregir errores acumulados? ¿Corrige solo valores locales o también lejanos?}
+\pendiente{}
+
+\pregunta{6}{¿Cómo afecta el tamaño de grillado al mapa resultante? ¿Afecta a la convergencia? ¿Se
+observan cosas para un grillado que para otro no?}
+\pendiente{}
+
+\pregunta{7}{¿Qué tan exigente a nivel cómputo es el método que eligieron? ¿Funcionaría en una
+computadora de menor capacidad?}
+\pendiente{}
+
+\pregunta{8}{¿El método que eligieron es online u offline? ¿Qué beneficios tiene cada opción?}
+\pendiente{}
+
+\pregunta{9}{¿Funcionaría su método para otro tipo de robot como por ejemplo un cuadrúpedo? ¿Por
+qué? ¿En caso que haga falta, qué deberían modificar?}
+\pendiente{}
+
+\pregunta{10}{¿Qué tan ``fácil'' sería modificar su algoritmo para hacer un mapeo 3D (ignorando la
+etapa de tuneo de parámetros)?}
+\pendiente{}

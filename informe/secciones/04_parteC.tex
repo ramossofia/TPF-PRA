@@ -1,0 +1,43 @@
+% =====================================================================
+% Parte C: robot real y búsqueda de conos rojos (consigna PRA_TPFinal_Parte_C.pdf, sección 2)
+% Datos: tpf_conos/docs/notas_lab.md y resultados_experimentos/parteC/
+% =====================================================================
+\section{Parte C: robot real y búsqueda de conos rojos}
+\label{sec:parteC}
+
+\subsection{Del simulador al robot real}
+\pendiente{Mapa del aula con \topico{tpf\_slam} (ajustes \topico{slam\_real.yaml}), medidas del
+robot y de la cámara, zonas prohibidas, freno por corte del \topico{/scan}.}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{parteC/mapa_aula_v2_zonas.png}
+  \caption{Mapa del aula (\topico{mapa\_aula\_v2\_limpio}) con las dos islas de mesas marcadas
+  como zonas prohibidas. Naranja: ruta de A* sin zonas, que cruza por debajo de las mesas; verde:
+  con zonas.}
+  \label{fig:zonas}
+\end{figure}
+
+\subsection{Método de navegación autónoma}
+\pendiente{Lo que pide la consigna 2.1: explicación del método para navegar autónomamente por el
+entorno. Detector (HSV en dos bandas del rojo, filtros de forma y de cono, rechazo del naranja,
+distancia por piso/tamaño + LIDAR), rastreo de hipótesis, exploración por cobertura de cámara
+(next-best-view; comparar con exploración por fronteras, \citealp{yamauchi1997frontier}), aproximación por camino y no en línea recta (cono visto por un hueco).}
+
+\subsection{Resultados en el robot real}
+\pendiente{Corridas de la misión y link al video del robot buscando un cono y navegando hasta él.}
+
+\subsection{Preguntas}
+
+\pregunta{1}{¿Qué dificultades encontraron al detectar los conos rojos en el entorno real? ¿Cómo
+hicieron para reducir los falsos positivos y falsos negativos?}
+\pendiente{}
+
+\pregunta{2}{¿Qué componente del sistema resultó ser el principal limitante para lograr una
+navegación robusta en el entorno real: percepción, localización, planificación o control? ¿Cómo lo
+determinaron experimentalmente?}
+\pendiente{}
+
+\pregunta{3}{¿Qué estrategia utilizaron para decidir hacia dónde explorar cuando todavía no habían
+detectado ningún cono? ¿Por qué consideran que esa estrategia es adecuada?}
+\pendiente{}
