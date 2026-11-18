@@ -18,6 +18,15 @@ Qué cambió en el código desde el primer día:
   tiempo parado no cuenta para los timeouts.
 - Al hacer Ctrl+C, `tpf_nav` ahora sí manda velocidad cero antes de cerrarse.
 
+Arreglos después del intento del 18/11:
+- `mision_real.launch.py` no abría RViz y el detector y la misión arrancaban con `nav_real.yaml` en vez
+  de `conos_real.yaml` (los argumentos que se le pasan a la navegación pisaban los de la misión). Ahora
+  abre RViz y cada nodo lee su archivo.
+- Ruta suavizada (`path_smoothing` en `nav_real.yaml`): ya no hace zigzag. `lookahead: 0.6`.
+- `entorno_lab.sh` acepta el ID del robot: `source .../entorno_lab.sh 23`.
+- En la misión **la pose inicial la dan ustedes** ("2D Pose Estimate" en el RViz que abre la misión);
+  los objetivos los manda la misión sola.
+
 ---
 
 ## 0. Esta noche
@@ -50,9 +59,22 @@ python3 tpf_nav/test/test_nav_core.py && python3 tpf_nav/test/test_nodo_lazo_cer
 python3 tpf_conos/test/test_mision_core.py && python3 tpf_conos/test/test_vision.py
 ```
 
-**En cada terminal nueva:** `source ~/ws_tpf2/src/TPF-PRA/tpf_conos/docs/entorno_lab.sh`
+**En cada terminal nueva:** `source ~/ws_tpf2/src/TPF-PRA/tpf_conos/docs/entorno_lab.sh <ID>`, con
+`<ID>` = el `ROS_DOMAIN_ID` del robot de ese día (preguntarlo; sin número usa 11). **Todas las terminales
+con el mismo número**, incluida la de RViz.
+
+Si ya estaba instalado de otro día, para actualizar desde un bundle nuevo:
+```bash
+cd ~/ws_tpf2/src/TPF-PRA && git pull ~/Descargas/tpf.bundle main && cd ~/ws_tpf2 && colcon build --symlink-install
+```
 
 ## 2. Chequeos antes de soltar el robot (5 min)
+Si `ros2 topic list` no muestra los tópicos del robot (o desaparecen de golpe):
+1. `echo $ROS_DOMAIN_ID` en esa terminal: ¿es el del robot?
+2. `ros2 daemon stop; ros2 topic list --no-daemon` (el daemon a veces muestra una lista vieja).
+3. Si sigue vacío: el robot. El 18/11 se le iban los tópicos y lo tuvieron que reiniciar (batería o el
+   robot mismo). Revisar batería, reiniciarlo y esperar 1–2 min a que levante los nodos.
+
 ```bash
 ros2 topic hz /scan        # ~7,4 Hz
 ros2 topic hz /odom        # ~10 Hz
