@@ -14,7 +14,7 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -26,13 +26,18 @@ def generate_launch_description():
     nav_share = get_package_share_directory("tpf_nav")
     params = LaunchConfiguration("params_file")
     zonas = LaunchConfiguration("zonas")
-    nav = IncludeLaunchDescription(
+    # GroupAction con alcance propio: los argumentos que se le pasan a
+    # nav.launch.py (params_file, rviz, ...) son configuraciones de launch
+    # globales. Sin el grupo, params_file:=nav_real.yaml y rviz:=false pisaban
+    # los de este launch: el detector y la mision arrancaban con nav_real.yaml
+    # (ignorando conos_real.yaml) y RViz no se abria, sin ningun error.
+    nav = GroupAction(scoped=True, actions=[IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(nav_share, "launch", "nav.launch.py")),
         launch_arguments={"map": LaunchConfiguration("map"), "use_sim_time": "false",
                           "odom_topic": LaunchConfiguration("odom_topic"),
                           "params_file": LaunchConfiguration("nav_params"),
                           "keepout_file": zonas,
-                          "rviz": "false"}.items())
+                          "rviz": "false"}.items())])
     return LaunchDescription([
         DeclareLaunchArgument("map", default_value=os.path.join(share, "maps", "mapa_aula_v2_limpio.yaml"),
                               description="YAML del mapa del aula (map_saver)"),
