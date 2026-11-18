@@ -44,7 +44,7 @@ tpf_nav:
     max_angular_speed: 0.6      # REAL: menos borroneo en la camara al girar
     linear_accel_limit: 0.25
     angular_accel_limit: 1.2
-    lookahead: 0.35
+    lookahead: 0.6         # REAL (sim: 0.35): lab 18/11, menos zigzag
     goal_tolerance: 0.16
     goal_tolerance_exit: 0.32  # histeresis: una vez en el giro final, solo se sale si se aleja mas que esto
     yaw_tolerance: 0.06
@@ -73,3 +73,5 @@ tpf_nav:
     # Zonas prohibidas (islas de mesas y sillas): la ruta la pasa el launch
     # (tpf_conos/maps/mapa_aula_v2_zonas.yaml). "" = sin zonas.
     keepout_file: ""
+    # REAL: suaviza la ruta de A* (el mapa del aula esta girado ~62 grados).
+    path_smoothing: true

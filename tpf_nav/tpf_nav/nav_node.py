@@ -71,6 +71,9 @@ class NavegacionNode(Node):
             "scan_timeout": 0.0,
             # YAML con poligonos donde no se planifica (islas de mesas/sillas).
             "keepout_file": "",
+            # Tramos rectos en vez de la escalera de 8 direcciones de A* (en el
+            # aula el mapa quedo girado ~62 grados y la escalera hacia zigzag).
+            "path_smoothing": False,
         }
         for nombre, valor in defaults.items():
             self.declare_parameter(nombre, valor)
@@ -348,7 +351,8 @@ class NavegacionNode(Node):
             self.mapa, self.pose, self.goal,
             radio_robot=self._radio_planificacion(), mascara_extra=extra,
             peso_cercania=float(self.p["path_proximity_weight"]),
-            distancia_cercania=float(self.p["path_proximity_dist"]))
+            distancia_cercania=float(self.p["path_proximity_dist"]),
+            suavizar=bool(self.p["path_smoothing"]))
         tiempo = Float32()
         tiempo.data = float(time.perf_counter() - inicio_plan)
         self.tiempo_plan_pub.publish(tiempo)

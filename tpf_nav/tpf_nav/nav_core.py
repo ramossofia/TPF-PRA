@@ -356,8 +356,40 @@ def cargar_zonas(ruta):
     return poligonos, float(datos.get("margen", 0.0))
 
 
+def _segmento_libre(a, b, bloqueado, distancia, despeje_min):
+    """True si el segmento entre las celdas a y b no toca celdas bloqueadas y
+    no pasa mas cerca de los obstaculos que despeje_min (metros)."""
+    n = int(max(abs(b[0]-a[0]), abs(b[1]-a[1]))) * 2 + 1
+    f = np.rint(np.linspace(a[0], b[0], n)).astype(int)
+    c = np.rint(np.linspace(a[1], b[1], n)).astype(int)
+    return not bloqueado[f, c].any() and distancia[f, c].min() >= despeje_min
+
+
+def _suavizar_camino(celdas, bloqueado, distancia, tolerancia):
+    """Reemplaza la escalera de A* (solo 8 direcciones) por tramos rectos.
+    Desde cada vertice se estira el tramo mientras: no cruce celdas bloqueadas
+    (paredes infladas, zonas prohibidas, obstaculos) y no pase mas cerca de los
+    obstaculos que el tramo de A* que reemplaza (asi no pierde el despeje que
+    eligio el costo por cercania). Devuelve la lista de celdas vertice."""
+    salida = [celdas[0]]
+    i, n = 0, len(celdas)
+    while i < n - 1:
+        j = i + 1
+        despeje = min(distancia[celdas[i]], distancia[celdas[j]])
+        while j + 1 < n:
+            despeje_sig = min(despeje, distancia[celdas[j + 1]])
+            if not _segmento_libre(celdas[i], celdas[j + 1], bloqueado, distancia,
+                                   despeje_sig - tolerancia):
+                break
+            despeje = despeje_sig
+            j += 1
+        salida.append(celdas[j])
+        i = j
+    return salida
+
+
 def planificar_astar(mapa, inicio, objetivo, radio_robot=0.22, mascara_extra=None,
-                     peso_cercania=0.0, distancia_cercania=0.6):
+                     peso_cercania=0.0, distancia_cercania=0.6, suavizar=False):
     """A* 8-conexo. Devuelve una lista de poses XY en metros o [] si no hay ruta.
 
     peso_cercania > 0 agrega un costo por cercania a obstaculos: cada paso se
@@ -428,6 +460,10 @@ def planificar_astar(mapa, inicio, objetivo, radio_robot=0.22, mascara_extra=Non
     while celdas[-1] != inicio_nodo:
         celdas.append(anterior[celdas[-1]])
     celdas.reverse()
+    if suavizar and len(celdas) > 2:
+        return [mapa.celda_a_mundo(y, x)
+                for y, x in _suavizar_camino(celdas, bloqueado, mapa.distancia,
+                                             0.5 * mapa.resolucion)]
     puntos = [mapa.celda_a_mundo(y, x) for y, x in celdas]
     # Reduccion conservadora de puntos colineales (no modifica seguridad de A*).
     if len(puntos) > 2:

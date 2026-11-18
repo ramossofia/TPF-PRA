@@ -124,6 +124,25 @@ class TestNavegacion(unittest.TestCase):
         self.assertGreaterEqual(len(rodea), 2)
         self.assertFalse(pisa_isla(rodea))
 
+    def test_suavizado_quita_la_escalera_sin_cruzar_paredes(self):
+        # Ruta en diagonal "rara" (no multiplo de 45 grados) con el muro del
+        # laberinto en el medio: suavizada tiene menos vertices, no es mas
+        # larga y ningun tramo pisa celdas bloqueadas.
+        from tpf_nav.nav_core import inflar_obstaculos
+        mapa = mapa_laberinto()
+        a, b = (-3.0, -2.5, 0.0), (3.0, 1.2, 0.0)
+        escalera = planificar_astar(mapa, a, b, radio_robot=0.2, peso_cercania=3.0)
+        suave = planificar_astar(mapa, a, b, radio_robot=0.2, peso_cercania=3.0, suavizar=True)
+        self.assertGreaterEqual(len(suave), 2)
+        self.assertLess(len(suave), len(escalera))
+        largo = lambda r: sum(math.hypot(q[0]-p[0], q[1]-p[1]) for p, q in zip(r, r[1:]))
+        self.assertLessEqual(largo(suave), largo(escalera) + 1e-6)
+        bloqueado = inflar_obstaculos(mapa, 0.2)
+        for (x0, y0), (x1, y1) in zip(suave, suave[1:]):
+            for k in np.linspace(0.0, 1.0, 50):
+                f, c = mapa.mundo_a_celda(x0 + k*(x1-x0), y0 + k*(y1-y0))
+                self.assertFalse(bloqueado[int(f), int(c)])
+
     def test_zonas_del_aula_cargan(self):
         ruta = os.path.join(os.path.dirname(__file__), "..", "..", "tpf_conos", "maps",
                             "mapa_aula_v2_zonas.yaml")
