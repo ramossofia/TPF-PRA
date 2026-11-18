@@ -33,7 +33,7 @@ tpf_nav:
     update_rate_hz: 0.0         # 0 = una correccion por scan; >0 limita la frecuencia
 
     # Geometria y seguridad (ajustar al robot real)
-    robot_radius: 0.22          # VERIFICAR: medir el chasis (mitad de la diagonal)
+    robot_radius: 0.17          # chasis 24x20 cm: media diagonal 0.156 + margen
     safety_margin: 0.08
     laser_x: 0.043
     laser_y: 0.0

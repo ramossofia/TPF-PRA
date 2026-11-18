@@ -4,10 +4,10 @@ mision_conos:
   ros__parameters:
     odom_topic: /odom
     pose_inicial: [0.0]     # sin pose fija: se da con "2D Pose Estimate" en RViz
-    cam_x: 0.105            # VERIFICAR con una cinta: camara respecto del centro
+    cam_x: 0.057            # de la TF base_link -> cam_1_link del robot
     cam_y: 0.0
     cam_yaw: 0.0
-    fov_h: 1.2              # D435 color ~69 grados
+    fov_h: 1.06             # Astra color 320x240, fx=271.8: ~61 grados
     rango_cobertura: 2.5
     max_w_obs: 0.30
     compuerta: 0.45
@@ -35,7 +35,7 @@ detector_conos:
     scan_topic: /scan
     usar_lidar: true
     max_hz: 5.0
-    cam_x: 0.105
+    cam_x: 0.057
     cam_y: 0.0
     cam_yaw: 0.0
     laser_x: 0.043
@@ -50,6 +50,6 @@ detector_conos:
     v_fraccion_naranja_max: 0.35
     v_area_min_px: 40
     v_conicidad_max: 0.6      # ancho arriba / ancho abajo; conos 0,2-0,35, cajas/mochilas ~1
-    v_altura_cono: 0.30       # VERIFICAR: medir los conos del aula
-    v_altura_camara: 0.13     # VERIFICAR: lente al piso
+    v_altura_cono: 0.28       # medido en el lab
+    v_altura_camara: 0.11     # medido en el lab: lente al piso
     v_pitch_camara: 0.0       # VERIFICAR: positivo = inclinada hacia abajo

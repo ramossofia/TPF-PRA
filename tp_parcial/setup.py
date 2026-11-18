@@ -11,7 +11,7 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
-        ('share/' + package_name, ['package.xml', 'README.md']),
+        ('share/' + package_name, ['package.xml'] + glob('README.md')),
         # glob de *.py y no de *.launch.py: la consigna de la seccion 3 pide
         # lanzar `tu_launch.py`, cuyo nombre no termina en .launch.py y quedaba
         # fuera del install sin ningun error de build.
@@ -31,11 +31,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            "likelihood = tp_parcial.likelihood:main",
-            "particle_localization = tp_parcial.particles:main",
-            "ekf_localization = tp_parcial.ekf:main",
+            # En este workspace solo se incluye ground_truth_path (lo usa tpf_slam).
             "ground_truth_path = tp_parcial.ground_truth_path:main",
-            "doctor = tp_parcial.doctor:main",
         ],
     },
 )

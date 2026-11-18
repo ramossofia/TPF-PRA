@@ -28,7 +28,7 @@ def _nodes(context):
     if cfg.get('num_particles'):
         overrides['num_particles'] = int(cfg['num_particles'])
     nodes = [Node(package='tpf_slam', executable='slam', name='tpf_slam', output='screen',
-                  parameters=[os.path.join(pkg, 'config', 'slam_sim.yaml'), overrides])]
+                  parameters=[os.path.join(pkg, 'config', 'slam_real.yaml'), overrides])]
     if cfg.get('rviz', 'true').lower() == 'true':
         nodes.append(Node(package='rviz2', executable='rviz2', output='screen',
                           arguments=['-d', os.path.join(pkg, 'rviz', 'slam.rviz')],
