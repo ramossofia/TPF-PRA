@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Parte C en el robot real: mapa del aula + tpf_nav + detector + mision.
 
-  ros2 launch tpf_conos mision_real.launch.py map:=/ruta/mapa_aula.yaml
+  ros2 launch tpf_conos mision_real.launch.py log:=$HOME/mision1.jsonl
+
+Por defecto usa maps/mapa_aula_v2_limpio.yaml y sus zonas prohibidas
+(maps/mapa_aula_v2_zonas.yaml). Con otro mapa: map:=/ruta.yaml zonas:=/ruta_zonas.yaml
+(o zonas:="" si no hay).
 
 La pose inicial se da con "2D Pose Estimate" en RViz; la mision arranca sola
 cuando tpf_nav queda LISTO.
@@ -21,14 +25,19 @@ def generate_launch_description():
     share = get_package_share_directory("tpf_conos")
     nav_share = get_package_share_directory("tpf_nav")
     params = LaunchConfiguration("params_file")
+    zonas = LaunchConfiguration("zonas")
     nav = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(nav_share, "launch", "nav.launch.py")),
         launch_arguments={"map": LaunchConfiguration("map"), "use_sim_time": "false",
                           "odom_topic": LaunchConfiguration("odom_topic"),
                           "params_file": LaunchConfiguration("nav_params"),
+                          "keepout_file": zonas,
                           "rviz": "false"}.items())
     return LaunchDescription([
-        DeclareLaunchArgument("map", description="YAML del mapa del aula (map_saver)"),
+        DeclareLaunchArgument("map", default_value=os.path.join(share, "maps", "mapa_aula_v2_limpio.yaml"),
+                              description="YAML del mapa del aula (map_saver)"),
+        DeclareLaunchArgument("zonas", default_value=os.path.join(share, "maps", "mapa_aula_v2_zonas.yaml"),
+                              description="Zonas prohibidas del mapa; vacio = ninguna"),
         DeclareLaunchArgument("odom_topic", default_value="/odom"),
         DeclareLaunchArgument("nav_params",
                               default_value=os.path.join(nav_share, "config", "nav_real.yaml")),
@@ -41,7 +50,8 @@ def generate_launch_description():
              output="screen", parameters=[params]),
         Node(package="tpf_conos", executable="mision", name="mision_conos", output="screen",
              parameters=[params, {"odom_topic": LaunchConfiguration("odom_topic"),
-                                  "log_path": LaunchConfiguration("log")}]),
+                                  "log_path": LaunchConfiguration("log"),
+                                  "zonas_file": zonas}]),
         Node(package="rviz2", executable="rviz2", output="screen",
              arguments=["-d", os.path.join(share, "rviz", "conos.rviz")],
              condition=IfCondition(LaunchConfiguration("rviz"))),

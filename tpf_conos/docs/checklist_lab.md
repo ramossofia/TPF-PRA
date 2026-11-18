@@ -1,5 +1,8 @@
 # Checklist del día de lab (Parte C)
 
+> **Primer día (17/11), ya hecho.** Para el segundo día usar [guia_lab_2.md](guia_lab_2.md).
+> Resultados en [notas_lab.md](notas_lab.md).
+
 El orden importa: **primero se graba lo que no se puede recuperar en casa**
 (rosbag con cámara + LIDAR + odometría) y recién después se prueba la misión.
 
