@@ -98,3 +98,57 @@ Valores cargados en `tpf_conos/config/conos_real.yaml` y `tpf_nav/config/nav_rea
 - **Mapa para usar: `tpf_conos/maps/mapa_aula_v2_limpio.yaml`.** Se dejó solo el espacio libre conectado al interior
   del aula (los huecos de pared de hasta ~25 cm se cierran solo para decidir qué es "adentro"); lo de
   afuera quedó desconocido. Celdas libres: 79.697 → 45.666.
+
+---
+
+# Día 2 (18/11): navegación en el robot real
+
+Instalación desde el bundle en `~/ws_tpf2` según [guia_lab_2.md](guia_lab_2.md). La misión no llegó a
+correr (ver abajo); la navegación sí. No quedaron bags ni logs (el `mision1.jsonl` quedó vacío porque
+la misión nunca recibió la pose inicial). Lo que sigue son observaciones del grupo y una foto de la
+terminal.
+
+## Navegación (`nav_real.launch.py`)
+- **Funcionó**: se localizó con "2D Pose Estimate" sobre `mapa_aula_v2_limpio` y llegó a los objetivos.
+- **Obstáculo nuevo (persona parada adelante del robot):** frenó, giró y la esquivó bien.
+- **Zigzag en un tramo recto.** Causa: A* se mueve en 8 direcciones (0°/45°) y el mapa del aula quedó
+  girado ~62° respecto de la grilla, así que cualquier tramo "derecho" del aula sale como escalera. En la
+  sim no pasaba porque el mapa del café está alineado con la grilla. En el lab se subió `lookahead`
+  0.35 → 0.6 (el robot corta las esquinas) y después se agregó el suavizado de ruta (`path_smoothing`).
+- **Con varias personas moviéndose:** detectaba una, replanificaba para rodearla, aparecía otra y
+  volvía a replanificar, a veces de vuelta hacia la ruta original (los obstáculos se recuerdan 6 s). El
+  sistema reacciona a lo que ve pero no predice el movimiento de la gente → con obstáculos móviles el
+  replanificador oscila (pregunta 2: limitación de planificación con percepción reactiva).
+
+## Cámara por Wi-Fi
+Foto de la terminal: [lab2_detector_cuadros.jpg](../../resultados_experimentos/parteC/real/lab2_detector_cuadros.jpg).
+El detector imprime cada 10 s el total acumulado de cuadros recibidos:
+
+| t (s) | 0 | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 |
+|---|---|---|---|---|---|---|---|---|---|
+| cuadros (acum.) | 26 | 27 | 27 | 41 | 42 | 42 | 55 | 57 | 57 |
+
+→ 31 cuadros en 80 s = **~0,4 cuadros/s** (la cámara publica a ~20 Hz), en ráfagas: hay intervalos de
+10 a 20 s con 0 o 1 cuadro. Es el mismo problema de ancho de banda del día 1 (imagen sin comprimir,
+~230 KB por cuadro). Con esa tasa el detector puede confirmar un cono (3 detecciones en ≥0,8 s) solo si
+llega una ráfaga mientras el cono está en el campo de visión.
+
+## Problemas del robot y del entorno
+- **Los tópicos del robot desaparecían** aunque la compu estaba conectada; hubo que reiniciar el robot
+  varias veces (posiblemente batería).
+- **`ROS_DOMAIN_ID`:** confusión entre terminales con distinto dominio (RViz o el launch no veían al robot).
+  Ahora `entorno_lab.sh <ID>` lo fija en cada terminal.
+
+## Por qué la misión no arrancó
+- `mision_real.launch.py` **no abría RViz** y no mostraba ningún error. Sin RViz no se podía dar la pose
+  inicial, así que la misión quedó en `ESPERANDO_POSE`.
+- Causa (encontrada después, en casa): los argumentos que el launch le pasa a `nav.launch.py`
+  (`rviz:=false`, `params_file:=nav_real.yaml`) son configuraciones globales de launch y pisaban las de la
+  misión. Por eso RViz no se lanzaba y, además, **el detector y la misión corrían con `nav_real.yaml` en vez de
+  `conos_real.yaml`** (ignoraban la posición y el campo de visión de la cámara medidos el día 1). Arreglado
+  con un `GroupAction` de alcance propio (commit `5b28055`).
+
+## Para el informe (sim-to-real)
+- Lo que en sim no existe y en el real fue limitante: ancho de banda de la imagen por Wi-Fi, robot que
+  pierde los tópicos, gente que se mueve, mapa girado respecto de la grilla.
+- Lo que anduvo igual que en sim: localización con el mapa del SLAM propio, evasión de un obstáculo nuevo.
