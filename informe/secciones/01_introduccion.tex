@@ -2,9 +2,20 @@
 \section{Introducción}
 \label{sec:intro}
 
-\pendiente{Objetivo del TP y cómo se encadenan las tres partes: el mapa de la Parte~A es la base de
-la navegación de la Parte~B, y ambas se llevan al robot real en la Parte~C junto con la visión.
-Plataforma: ROSMASTER X3 en Gazebo (mundo café) y robot real del laboratorio.}
+El trabajo final integra en un mismo robot los problemas de la materia: estimar el estado con
+sensores ruidosos, construir un mapa, localizarse en él, planificar y seguir una trayectoria y
+decidir qué hacer ante lo imprevisto. Las tres partes se encadenan. En la Parte~A
+(Sección~\ref{sec:parteA}) el robot construye un mapa de ocupación con SLAM. En la Parte~B
+(Sección~\ref{sec:parteB}) ese mapa es la base para localizarse y navegar entre poses arbitrarias
+esquivando obstáculos nuevos. En la Parte~C (Sección~\ref{sec:parteC}) todo se lleva al robot real
+del laboratorio y se agrega una misión de percepción: explorar el aula, encontrar conos rojos entre
+distractores de otros colores y navegar hasta ellos, aunque se vean a través de una pared con huecos.
+
+La plataforma es el ROSMASTER X3 (base mecanum, LIDAR 2D de 360\grado{} y cámara RGB-D) con ROS~2
+Humble. Desarrollamos y medimos en Gazebo Classic, en el mundo del café de la cátedra, y después
+pasamos al aula. Todos los algoritmos son implementaciones propias en Python; de ROS solo usamos la
+infraestructura (\topico{map\_server}, TF, RViz). Cada paquete separa la lógica, que se prueba sin
+ROS, del nodo que la conecta.
 
 \paragraph{Paquetes.}
 \topico{tpf\_slam} (Parte~A), \topico{tpf\_nav} (Parte~B) y \topico{tpf\_conos} (Parte~C). Cómo

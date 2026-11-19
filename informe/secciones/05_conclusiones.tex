@@ -2,4 +2,26 @@
 \section{Conclusiones}
 \label{sec:conclusiones}
 
-\pendiente{Qué funcionó, qué limitó en el robot real y qué se haría distinto.}
+\paragraph{Qué funcionó.} La propuesta mejorada por scan matching es lo que hace converger al
+FastSLAM: con ella el resultado deja de depender del modelo de movimiento y de la cantidad de
+partículas (5 alcanzan) y pasa a depender de la geometría que ve el LIDAR. El mapa resultante sirvió
+para la Parte~B, y el mismo paquete, ajustando dos parámetros del modelo del mapa, mapeó el aula
+real.
+La navegación cumplió todos los requisitos en la simulación y en el robot real se localizó y esquivó
+obstáculos como en la simulación.
+
+\paragraph{Qué aprendimos midiendo.} La calidad de un mapa para navegar depende sobre todo de que esté
+\emph{completo}: una pared faltante produce errores de metros y deja al filtro seguro y equivocado,
+mientras que bajar la resolución a 20~cm casi no cambia nada. Y las métricas que no miran la verdad
+de terreno pueden engañar: el primer mapa del café parecía bueno contra el mapa de referencia del
+bag, y la nube de partículas parecía concentrada mientras el error era de 5~m.
+
+\paragraph{Qué limitó en el robot real.} No los algoritmos de estimación sino lo que los rodea: el
+ancho de banda del Wi-Fi para la imagen, los tópicos que desaparecían, el mapa girado respecto de la
+grilla y la gente en movimiento.
+
+\paragraph{Qué haríamos distinto.} Comprimir la imagen o correr el detector en la computadora del
+robot y mandar solo las detecciones; vigilar, además del desvío de la nube, la fracción de rayos que
+el mapa explica, para detectar cuando el filtro está seguro y equivocado; y planificar con más
+direcciones (o en un marco alineado con el aula) en lugar de suavizar la ruta después.
+\pendiente{Revisar con el resultado de la misión real.}
