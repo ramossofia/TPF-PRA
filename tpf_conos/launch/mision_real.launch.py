@@ -9,6 +9,10 @@ Por defecto usa maps/mapa_aula_v2_limpio.yaml y sus zonas prohibidas
 
 La pose inicial se da con "2D Pose Estimate" en RViz; la mision arranca sola
 cuando tpf_nav queda LISTO.
+
+Con el detector corriendo en el robot (docs/detector_en_robot.sh), lanzar con
+detector:=false: si el detector corre en esta compu se trae la imagen sin
+comprimir por Wi-Fi y eso corta el /scan (el robot queda frenado).
 """
 import os
 
@@ -50,9 +54,15 @@ def generate_launch_description():
                               default_value=os.path.join(share, "config", "conos_real.yaml")),
         DeclareLaunchArgument("rviz", default_value="true"),
         DeclareLaunchArgument("log", default_value=""),
+        DeclareLaunchArgument("image_topic", default_value="/cam_1/color/image_raw",
+                              description="Plan B: /cam_1/color/image_lento (docs/relay_camara.py en el robot)"),
+        DeclareLaunchArgument("detector", default_value="true",
+                              description="false = el detector corre en el robot (por ssh)"),
         nav,
         Node(package="tpf_conos", executable="detector", name="detector_conos",
-             output="screen", parameters=[params]),
+             output="screen",
+             parameters=[params, {"image_topic": LaunchConfiguration("image_topic")}],
+             condition=IfCondition(LaunchConfiguration("detector"))),
         Node(package="tpf_conos", executable="mision", name="mision_conos", output="screen",
              parameters=[params, {"odom_topic": LaunchConfiguration("odom_topic"),
                                   "log_path": LaunchConfiguration("log"),

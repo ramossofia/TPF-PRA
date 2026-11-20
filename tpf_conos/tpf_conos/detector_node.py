@@ -16,6 +16,12 @@ Publica:
                         mensaje por cuadro procesado aunque este vacio.
                         position.z = incertidumbre radial (m)
   /conos/debug          imagen con los blobs aceptados (verde) y rechazados
+                        (solo si publicar_debug y alguien la escucha)
+
+En el robot real conviene correrlo EN EL ROBOT (por ssh, ver
+docs/detector_en_robot.sh): asi la imagen sin comprimir no cruza el Wi-Fi
+(4,6 MB/s, tapaba el /scan) y solo viaja /conos/observaciones. Ahi va con
+publicar_debug:=false para que RViz no se traiga la imagen de debug.
 """
 import math
 from dataclasses import fields
@@ -71,7 +77,7 @@ class DetectorConos(Node):
              "max_hz": 5.0, "max_edad_profundidad": 0.5, "fov_h": 1.5184,
              "cam_x": 0.105, "cam_y": 0.0, "cam_yaw": 0.0,
              "laser_x": 0.043, "laser_y": 0.0, "laser_yaw": math.pi,
-             "radio_cono_lidar": 0.06, "rango_max": 5.0}
+             "radio_cono_lidar": 0.06, "rango_max": 5.0, "publicar_debug": True}
         for f in fields(ParamsVision):
             d["v_" + f.name] = f.default
         for k, v in d.items():
@@ -134,7 +140,8 @@ class DetectorConos(Node):
         if self.prof is not None and abs(t - self.prof_t) <= float(self.p["max_edad_profundidad"]):
             prof = self.prof
             self.n_con_prof += 1
-        quiere_debug = self.pub_dbg.get_subscription_count() > 0
+        quiere_debug = (bool(self.p["publicar_debug"]) and
+                        self.pub_dbg.get_subscription_count() > 0)
         res = detectar_conos(bgr, intr, self.pv, prof, devolver_debug=quiere_debug)
         dets, dbg = res if quiere_debug else (res, None)
         self.n_cuadros += 1
