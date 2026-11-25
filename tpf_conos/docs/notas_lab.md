@@ -163,6 +163,11 @@ al cono con `llegada_cerca` / `llegada_atasco`, `tpf_nav` ignora el cono objetiv
 [`resultados_experimentos/parteC/real/lab3_20nov/`](../../resultados_experimentos/parteC/real/lab3_20nov/)
 (`resumen.md`, generado con `resumen_real.py`). Los bags (sin imágenes, 3–31 MB cada uno) no están en el repo.
 
+## Conos en el aula
+Según el experimento hubo **1 o 2 conos rojos**, y siempre **entre 3 y 5 conos azules** como distractores.
+A la mañana alcanzaba con uno (`buscar_todos: false`, termina en el primer cono rojo); a la tarde se buscaron
+todos (`buscar_todos:=true`). No se anotó cuántos rojos hubo en cada corrida.
+
 ## Mañana: red del labo, cámara bajo demanda (`mision1`–`mision10`)
 - Con el detector escuchando la imagen todo el tiempo llegaban **~0,3 cuadros/s** y el `/scan` se cortaba
   (una suscripción nueva a `/scan` no recibió nada en 30 s). Al cortar el detector, volvía a ~7,6 Hz.
@@ -186,8 +191,7 @@ al cono con `llegada_cerca` / `llegada_atasco`, `tpf_nav` ignora el cono objetiv
 
 ## Tarde: otra red Wi-Fi (`mision_red2_*`), cámara siempre abierta
 - Con otra red el `/scan` siguió a **~7,5 Hz con la cámara abierta, sin cortes de más de 2 s**. Se lanzó
-  con `camara_bajo_demanda:=false buscar_todos:=true` (la misión fue a dos conos en cada corrida; **completar**:
-  cuántos conos rojos y distractores había).
+  con `camara_bajo_demanda:=false buscar_todos:=true`. La misión fue a dos conos en cada corrida que llegó lejos.
 - `red2_3`, `red2_4`, `red2_6` y `red2_7`: **los dos conos alcanzados**. El primero, a los 21–75 s; el
   segundo, a los 50–168 s. `red2_1`: un cono (183 s) y después se cortó. `red2_5` se cortó a los 26 s.
 - `red2_1` quedó trabado a 0,56 m del cono (según la estimación) en `RECUPERANDO` → `llegada_atasco: 0.8`.
@@ -200,7 +204,7 @@ al cono con `llegada_cerca` / `llegada_atasco`, `tpf_nav` ignora el cono objetiv
   comprimir por Wi-Fi corta el `/scan`, y sin `/scan` el robot frena. Con otra red, la misma misión llegó
   a los conos en una fracción del tiempo (primer cono: mediana 46 s a la tarde y 190 s a la mañana). La
   otra traba fue la aproximación final: el cono es un obstáculo para la evasión.
-- **Pregunta 1:** los logs no dicen si cada cono alcanzado era rojo (no hay ground truth); **completar**
-  con lo que se vio en el lab y en el video. Con pocos cuadros, el criterio de 3 observaciones en ≥0,8 s
-  obliga a pausas más largas.
+- **Pregunta 1:** había 3–5 conos azules de distractores. Los logs no dicen el color del cono alcanzado:
+  **confirmar** con lo que se vio en el lab y en el video si alguna corrida fue a un cono azul. Con pocos
+  cuadros, el criterio de 3 observaciones en ≥0,8 s obliga a pausas más largas.
 - Falta: link al video y, si se quiere, subir los bags a Drive (`mision_bag_*`).
