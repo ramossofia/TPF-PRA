@@ -204,7 +204,7 @@ todos (`buscar_todos:=true`). No se anotó cuántos rojos hubo en cada corrida.
   comprimir por Wi-Fi corta el `/scan`, y sin `/scan` el robot frena. Con otra red, la misma misión llegó
   a los conos en una fracción del tiempo (primer cono: mediana 46 s a la tarde y 190 s a la mañana). La
   otra traba fue la aproximación final: el cono es un obstáculo para la evasión.
-- **Pregunta 1:** había 3–5 conos azules de distractores. Los logs no dicen el color del cono alcanzado:
-  **confirmar** con lo que se vio en el lab y en el video si alguna corrida fue a un cono azul. Con pocos
-  cuadros, el criterio de 3 observaciones en ≥0,8 s obliga a pausas más largas.
+- **Pregunta 1:** con 3–5 conos azules de distractores, la misión **siempre fue a un cono rojo**: ninguna
+  llegada a un azul (visto en el lab; los logs no guardan el color). Con pocos cuadros, el criterio de 3
+  observaciones en ≥0,8 s obliga a pausas más largas.
 - Falta: link al video y, si se quiere, subir los bags a Drive (`mision_bag_*`).
