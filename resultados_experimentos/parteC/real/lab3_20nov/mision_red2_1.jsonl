@@ -1,0 +1,17 @@
+{"x": 7.183040147535204, "y": -7.237276685458956, "t": 0.0, "evento": "inicio"}
+{"desde": "INICIANDO", "hacia": "MIRANDO", "motivo": "6 sectores con algo por ver", "t": 0.0, "evento": "estado"}
+{"id": 1, "x": 4.961, "y": -5.273, "goal": [5.285, -5.407, 2.749], "camino_dist": 2.65, "dist_recta": 2.97, "rodea": false, "t": 1.04, "evento": "ir_a_cono"}
+{"desde": "MIRANDO", "hacia": "YENDO_A_CONO", "motivo": "cono #1 en (4.96, -5.27); aproximacion (5.28, -5.41) a 2.6 m de camino", "t": 1.04, "evento": "estado"}
+{"id": 1, "x": 4.852, "y": -5.403, "t": 3.24, "evento": "cono_actualizado"}
+{"id": 1, "x": 4.815, "y": -5.567, "t": 6.64, "evento": "cono_actualizado"}
+{"id": 1, "x": 4.925, "y": -5.425, "t": 8.84, "evento": "cono_actualizado"}
+{"id": 1, "x": 4.772, "y": -5.452, "t": 57.24, "evento": "cono_actualizado"}
+{"id": 1, "goal": [5.095608717492355, -5.585884053342704, 2.7488935718910685], "t": 114.4, "evento": "reintento_aproximacion"}
+{"id": 1, "goal": [5.019738254528695, -5.699432225430214, 2.356194490192343], "t": 162.6, "evento": "reintento_aproximacion"}
+{"id": 1, "x": 4.729, "y": -5.302, "t": 177.25, "evento": "cono_actualizado"}
+{"id": 1, "x": 4.847, "y": -5.396, "t": 182.64, "evento": "cono_actualizado"}
+{"id": 1, "cono": [4.848, -5.399], "pose": [5.263, -5.573, 3.065], "dist_estimada": 0.45, "motivo": "a 0.45 m del cono (llegada_cerca); tpf_nav en EVADIENDO", "t": 183.6, "evento": "llegada"}
+{"desde": "YENDO_A_CONO", "hacia": "EN_CONO", "motivo": "llegue al cono #1 (a 0.45 m segun la estimacion; a 0.45 m del cono (llegada_cerca); tpf_nav en EVADIENDO)", "t": 183.6, "evento": "estado"}
+{"desde": "EN_CONO", "hacia": "EXPLORANDO", "motivo": "se sigue buscando otros conos rojos", "t": 186.8, "evento": "estado"}
+{"id": 3, "x": 2.25, "y": -4.061, "goal": [2.573, -4.195, 2.749], "camino_dist": 3.28, "dist_recta": 3.37, "rodea": false, "t": 187.04, "evento": "ir_a_cono"}
+{"desde": "EXPLORANDO", "hacia": "YENDO_A_CONO", "motivo": "cono #3 en (2.25, -4.06); aproximacion (2.57, -4.19) a 3.3 m de camino", "t": 187.04, "evento": "estado"}

@@ -1,0 +1,174 @@
+{
+ "mision_bag_3": {
+  "scan_hz": 7.61,
+  "scan_cortes_2s": 0,
+  "scan_corte_max_s": 0.0,
+  "scan_tiempo_cortado": 0.0,
+  "nav_estados": {
+   "ESPERANDO_POSE": 1,
+   "LISTO": 1
+  },
+  "v_max": 0.0
+ },
+ "mision_bag_4": {
+  "dist_recorrida_m": 0.76,
+  "scan_hz": 6.58,
+  "scan_cortes_2s": 2,
+  "scan_corte_max_s": 11.9,
+  "scan_tiempo_cortado": 0.14,
+  "nav_estados": {
+   "ESPERANDO_POSE": 1,
+   "EVADIENDO": 4,
+   "LISTO": 1,
+   "OBJETIVO_INALCANZABLE": 1,
+   "PLANIFICANDO": 2,
+   "SIGUIENDO_RUTA": 4
+  },
+  "v_max": 0.0
+ },
+ "mision_bag_5": {
+  "dist_recorrida_m": 3.29,
+  "scan_hz": 3.9,
+  "scan_cortes_2s": 8,
+  "scan_corte_max_s": 28.6,
+  "scan_tiempo_cortado": 0.49,
+  "nav_estados": {
+   "ESPERANDO_POSE": 1,
+   "EVADIENDO": 6,
+   "LISTO": 1,
+   "OBJETIVO_ALCANZADO": 5,
+   "OBJETIVO_INALCANZABLE": 2,
+   "PLANIFICANDO": 8,
+   "SIGUIENDO_RUTA": 9
+  },
+  "v_max": 0.15
+ },
+ "mision_bag_6": {
+  "scan_hz": 7.35,
+  "scan_cortes_2s": 0,
+  "scan_corte_max_s": 0.0,
+  "scan_tiempo_cortado": 0.0,
+  "nav_estados": {
+   "ESPERANDO_POSE": 2,
+   "LISTO": 2
+  },
+  "v_max": 0.0
+ },
+ "mision_bag_7": {
+  "dist_recorrida_m": 11.49,
+  "scan_hz": 5.7,
+  "scan_cortes_2s": 8,
+  "scan_corte_max_s": 29.0,
+  "scan_tiempo_cortado": 0.23,
+  "nav_estados": {
+   "ESPERANDO_MAPA": 1,
+   "ESPERANDO_POSE": 1,
+   "EVADIENDO": 222,
+   "LISTO": 1,
+   "OBJETIVO_ALCANZADO": 1,
+   "OBJETIVO_INALCANZABLE": 14,
+   "PLANIFICANDO": 17,
+   "RECUPERANDO": 1,
+   "SIGUIENDO_RUTA": 219
+  },
+  "v_max": 0.15
+ },
+ "mision_bag_9": {
+  "dist_recorrida_m": 8.09,
+  "scan_hz": 4.96,
+  "scan_cortes_2s": 8,
+  "scan_corte_max_s": 25.5,
+  "scan_tiempo_cortado": 0.32,
+  "nav_estados": {
+   "ESPERANDO_MAPA": 1,
+   "ESPERANDO_POSE": 1,
+   "LISTO": 1,
+   "OBJETIVO_ALCANZADO": 9,
+   "PLANIFICANDO": 10,
+   "SIGUIENDO_RUTA": 10
+  },
+  "v_max": 0.15
+ },
+ "mision_bag_10": {
+  "dist_recorrida_m": 9.51,
+  "scan_hz": 4.19,
+  "scan_cortes_2s": 9,
+  "scan_corte_max_s": 25.4,
+  "scan_tiempo_cortado": 0.42,
+  "nav_estados": {
+   "ESPERANDO_POSE": 1,
+   "EVADIENDO": 6,
+   "LISTO": 1,
+   "OBJETIVO_ALCANZADO": 9,
+   "OBJETIVO_INALCANZABLE": 2,
+   "PLANIFICANDO": 12,
+   "SIGUIENDO_RUTA": 14
+  },
+  "v_max": 0.15
+ },
+ "mision_bag_red2_4": {
+  "dist_recorrida_m": 6.34,
+  "scan_hz": 7.51,
+  "scan_cortes_2s": 0,
+  "scan_corte_max_s": 0.0,
+  "scan_tiempo_cortado": 0.0,
+  "nav_estados": {
+   "ESPERANDO_POSE": 1,
+   "EVADIENDO": 3,
+   "LISTO": 1,
+   "OBJETIVO_ALCANZADO": 2,
+   "PLANIFICANDO": 8,
+   "SIGUIENDO_RUTA": 11
+  },
+  "v_max": 0.15
+ },
+ "mision_bag_red2_5": {
+  "dist_recorrida_m": 1.11,
+  "scan_hz": 7.53,
+  "scan_cortes_2s": 0,
+  "scan_corte_max_s": 0.0,
+  "scan_tiempo_cortado": 0.0,
+  "nav_estados": {
+   "ESPERANDO_POSE": 1,
+   "EVADIENDO": 28,
+   "LISTO": 1,
+   "PLANIFICANDO": 3,
+   "SIGUIENDO_RUTA": 30
+  },
+  "v_max": 0.15
+ },
+ "mision_bag_red2_6": {
+  "dist_recorrida_m": 5.52,
+  "scan_hz": 7.51,
+  "scan_cortes_2s": 0,
+  "scan_corte_max_s": 0.0,
+  "scan_tiempo_cortado": 0.0,
+  "nav_estados": {
+   "ESPERANDO_POSE": 1,
+   "EVADIENDO": 210,
+   "LISTO": 1,
+   "OBJETIVO_ALCANZADO": 4,
+   "PLANIFICANDO": 14,
+   "RECUPERANDO": 1,
+   "SIGUIENDO_RUTA": 224
+  },
+  "v_max": 0.15
+ },
+ "mision_bag_red2_7": {
+  "dist_recorrida_m": 8.68,
+  "scan_hz": 7.52,
+  "scan_cortes_2s": 0,
+  "scan_corte_max_s": 0.0,
+  "scan_tiempo_cortado": 0.0,
+  "nav_estados": {
+   "ESPERANDO_POSE": 1,
+   "EVADIENDO": 1,
+   "LISTO": 1,
+   "OBJETIVO_ALCANZADO": 5,
+   "PLANIFICANDO": 20,
+   "RECUPERANDO": 1,
+   "SIGUIENDO_RUTA": 21
+  },
+  "v_max": 0.15
+ }
+}

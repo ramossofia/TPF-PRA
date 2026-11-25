@@ -20,9 +20,29 @@ mision_conos:
     costo_giro: 1.5
     sectores: 6
     pausa_mirar: 1.5
+    # Camara bajo demanda: la imagen por Wi-Fi tapa el /scan (20/11: ~0,3
+    # cuadros/s y /scan cortado con el detector escuchando). Solo se escucha
+    # la camara en las pausas de mirar, con el robot quieto.
+    camara_bajo_demanda: true
+    cuadros_min_pausa: 4    # la pausa sigue hasta juntar estos cuadros...
+    pausa_max: 30.0         # ...o hasta este tiempo (s)
+    # Dentro de la pausa la camara se abre de a ratos cortos: el 20/11 en 1,6 s
+    # llegaron 8 cuadros y el /scan siguio bien; abierta 30 s llegaron 4 y el
+    # /scan tardo ~26 s en volver despues de cerrarla.
+    ventana_camara: 2.0     # s abierta
+    descanso_camara: 3.0    # s cerrada para que se vacie el Wi-Fi y vuelva el /scan
     giro_inicial: true
-    standoff: 0.55
-    pausa_en_cono: 3.0
+    standoff: 0.40          # 20/11: con 0.35 quedaba tan cerca que despues no podia esquivar el cono; 0.55 quedaba lejos
+    margen_reaproximacion: 0.1  # si llega a mas de standoff+0.1 del cono, se acerca de nuevo (max 2 veces)
+    espera_inicial: 5.0     # 20/11: el primer tramo iba a tirones; se deja converger la localizacion
+    pausa_en_cono: 8.0      # 20/11: se queda mirando el cono (antes 3 s)
+    # 20/11 (mision8): el robot estuvo 2,5 min a 0,55-0,6 m del cono y tpf_nav
+    # nunca dijo OBJETIVO_ALCANZADO (el LIDAR ve el cono como obstaculo y queda
+    # EVADIENDO). Con esto se da por llegado al estar a menos de llegada_cerca.
+    llegada_cerca: 0.43     # un poco mas que standoff (si no, corta antes de llegar)
+    # 20/11 red nueva: quedo trabado a 0.56 m (segun la estimacion) en
+    # RECUPERANDO sin poder entrar. Si tpf_nav se traba a menos de esto, llego.
+    llegada_atasco: 0.8
     buscar_todos: false     # para el video: termina en el primer cono rojo
     tiempo_max: 900.0
 
@@ -35,6 +55,7 @@ detector_conos:
     scan_topic: /scan
     usar_lidar: true
     max_hz: 5.0
+    camara_bajo_demanda: true   # escucha la imagen solo cuando la mision lo pide (/conos/camara)
     cam_x: 0.057
     cam_y: 0.0
     cam_yaw: 0.0

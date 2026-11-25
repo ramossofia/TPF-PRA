@@ -92,7 +92,7 @@ def _instalar_stubs():
            QoSProfile=lambda **k: None, ReliabilityPolicy=_Auto(RELIABLE=1),
            qos_profile_sensor_data=None)
     modulo("geometry_msgs")
-    modulo("geometry_msgs.msg", PoseStamped=_Auto, PoseWithCovarianceStamped=_Auto,
+    modulo("geometry_msgs.msg", PointStamped=_Auto, PoseStamped=_Auto, PoseWithCovarianceStamped=_Auto,
            TransformStamped=_Auto,
            Twist=lambda: _Auto(linear=_Auto(x=0.0), angular=_Auto(z=0.0)))
     modulo("nav_msgs")
@@ -309,6 +309,40 @@ class TestNodoLazoCerrado(unittest.TestCase):
         self.assertEqual(w.nodo.estado, "OBJETIVO_ALCANZADO", w.estados)
         adentro = [(x, y) for _, _, _, x, y in w.cmds if 4.5 < x < 5.5 and 1.5 < y < 4.5]
         self.assertFalse(adentro, adentro[:3])
+
+    def test_cono_objetivo_ignorado_se_llega_sin_chocarlo(self):
+        # 20/11: el LIDAR ve el cono que se busca como obstaculo no mapeado y
+        # tpf_nav quedaba EVADIENDO al lado. Con ignorar_topic (lo publica la
+        # mision en /conos/objetivo) se llega al punto de aproximacion.
+        # Parametros de nav_real.yaml. El cono real esta 0,25 m mas cerca que
+        # la estimacion (error visto el 20/11): el punto de aproximacion queda a
+        # 0,15 m del cono. Sin ignorar_topic este mismo caso termina en
+        # EVADIENDO -> OBJETIVO_INALCANZABLE.
+        real = {"robot_radius": 0.17, "safety_margin": 0.08, "lookahead": 0.6,
+                "goal_tolerance": 0.16, "goal_tolerance_exit": 0.32, "yaw_tolerance": 0.06,
+                "obstacle_map_tolerance": 0.25, "emergency_stop_distance": 0.30}
+        estimado, cono = (8.0, 3.0), (7.75, 3.0, 0.06)
+        for ignorar in (False, True):
+            Reloj.t = 100.0
+            p = dict(real)
+            if ignorar:
+                p.update(ignorar_topic="/conos/objetivo", ignorar_radio=0.35,
+                         ignorar_emergencia=0.20)
+            w = Mundo(obstaculo_en=(Reloj.t, *cono), params=p)
+            if ignorar:
+                m = _Auto()
+                m.header = _Auto(frame_id="map")
+                m.point = _Auto(x=estimado[0], y=estimado[1])
+                w.nodo.ignorar_cb(m)
+            w.poner_goal(estimado[0] - 0.40, estimado[1], 0.0)
+            w.correr(120)
+            if not ignorar:
+                self.assertIn("EVADIENDO", w.estados)
+                self.assertNotEqual(w.nodo.estado, "OBJETIVO_ALCANZADO", w.estados)
+                continue
+            self.assertEqual(w.nodo.estado, "OBJETIVO_ALCANZADO", w.estados)
+            self.assertNotIn("EVADIENDO", w.estados)
+            self.assertGreater(w.min_dist_obst, 0.17)     # no choco el cono (radio del robot)
 
 
 if __name__ == "__main__":

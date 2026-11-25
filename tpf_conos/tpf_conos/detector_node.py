@@ -18,10 +18,12 @@ Publica:
   /conos/debug          imagen con los blobs aceptados (verde) y rechazados
                         (solo si publicar_debug y alguien la escucha)
 
-En el robot real conviene correrlo EN EL ROBOT (por ssh, ver
-docs/detector_en_robot.sh): asi la imagen sin comprimir no cruza el Wi-Fi
-(4,6 MB/s, tapaba el /scan) y solo viaja /conos/observaciones. Ahi va con
-publicar_debug:=false para que RViz no se traiga la imagen de debug.
+Camara bajo demanda (camara_bajo_demanda: true, el modo del robot real):
+la imagen del robot va sin comprimir por Wi-Fi (~7 MB/s a 30 fps) y mientras
+alguien la escucha tapa el /scan y la /odom. En este modo el detector solo
+esta suscripto a la imagen cuando la mision publica True en camara_topic
+(std_msgs/Bool), es decir en las pausas de mirar con el robot quieto. Sin
+suscriptor el robot no manda la imagen y el Wi-Fi queda libre.
 """
 import math
 from dataclasses import fields
@@ -31,7 +33,9 @@ import rclpy
 from geometry_msgs.msg import Pose, PoseArray
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import CameraInfo, CompressedImage, Image, LaserScan
+from std_msgs.msg import Bool
 
 from tpf_conos.vision import (Intrinsecos, ParamsVision, camara_a_base,
                               detectar_conos, refinar_con_lidar)
@@ -77,7 +81,8 @@ class DetectorConos(Node):
              "max_hz": 5.0, "max_edad_profundidad": 0.5, "fov_h": 1.5184,
              "cam_x": 0.105, "cam_y": 0.0, "cam_yaw": 0.0,
              "laser_x": 0.043, "laser_y": 0.0, "laser_yaw": math.pi,
-             "radio_cono_lidar": 0.06, "rango_max": 5.0, "publicar_debug": True}
+             "radio_cono_lidar": 0.06, "rango_max": 5.0, "publicar_debug": True,
+             "camara_bajo_demanda": False, "camara_topic": "/conos/camara"}
         for f in fields(ParamsVision):
             d["v_" + f.name] = f.default
         for k, v in d.items():
@@ -92,9 +97,17 @@ class DetectorConos(Node):
         self.t_ult = -1e9
         self.n_cuadros = 0
         self.n_con_prof = 0
+        self.sub_img = None
+        self.n_aperturas = 0
 
-        tipo = CompressedImage if self.p["image_topic"].endswith("/compressed") else Image
-        self.create_subscription(tipo, self.p["image_topic"], self.imagen_cb, qos_profile_sensor_data)
+        if self.p["camara_bajo_demanda"]:
+            q = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
+                           durability=DurabilityPolicy.TRANSIENT_LOCAL)
+            self.create_subscription(Bool, self.p["camara_topic"], self.camara_cb, q)
+            self.get_logger().info(
+                f"Camara bajo demanda: la imagen se escucha solo cuando {self.p['camara_topic']} = True")
+        else:
+            self.abrir_camara()
         self.create_subscription(CameraInfo, self.p["camera_info_topic"], self.info_cb,
                                  qos_profile_sensor_data)
         if self.p["depth_topic"]:
@@ -106,6 +119,30 @@ class DetectorConos(Node):
         self.pub = self.create_publisher(PoseArray, self.p["obs_topic"], 10)
         self.pub_dbg = self.create_publisher(Image, self.p["debug_topic"], 2)
         self.create_timer(10.0, self.reporte)
+
+    def abrir_camara(self):
+        if self.sub_img is not None:
+            return
+        tipo = CompressedImage if self.p["image_topic"].endswith("/compressed") else Image
+        self.sub_img = self.create_subscription(tipo, self.p["image_topic"], self.imagen_cb,
+                                                qos_profile_sensor_data)
+        self.n_aperturas += 1
+
+    def cerrar_camara(self):
+        if self.sub_img is None:
+            return
+        self.destroy_subscription(self.sub_img)
+        self.sub_img = None
+
+    def camara_cb(self, m):
+        antes = self.sub_img is not None
+        if m.data:
+            self.abrir_camara()
+        else:
+            self.cerrar_camara()
+        if antes != (self.sub_img is not None):
+            self.get_logger().info(f"Camara {'ABIERTA' if m.data else 'cerrada'} "
+                                   f"({self.n_cuadros} cuadros hasta ahora)")
 
     def info_cb(self, m):
         if m.k[0] > 0:
@@ -122,8 +159,12 @@ class DetectorConos(Node):
         self.scan = m
 
     def reporte(self):
+        extra = ""
+        if self.p["camara_bajo_demanda"]:
+            extra = f", camara {'abierta' if self.sub_img is not None else 'cerrada'}" \
+                    f" ({self.n_aperturas} aperturas)"
         self.get_logger().info(
-            f"{self.n_cuadros} cuadros procesados, {self.n_con_prof} con profundidad fresca")
+            f"{self.n_cuadros} cuadros procesados, {self.n_con_prof} con profundidad fresca{extra}")
 
     def imagen_cb(self, msg):
         t = t_de(msg.header.stamp)

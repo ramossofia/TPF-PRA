@@ -10,8 +10,10 @@ seguimiento Pure Pursuit, deteccion reactiva de obstaculos y una maquina de esta
 - Nodo ROS 2 en `tpf_nav/nav_node.py`.
 - Launch de mapa + navegacion: `launch/nav.launch.py`.
 - Launch de simulacion + mapa + navegacion: `launch/nav_sim.launch.py`.
-- Pruebas sinteticas ejecutables sin ROS: `test/test_nav_core.py`, `test/test_mejoras.py` y `test/test_nodo_lazo_cerrado.py` (32 pruebas en total).
-- **No se declara validacion de integracion en Gazebo ni en robot real**: el ZIP de trabajo incluye ahora `custom_map`, los mapas de referencia y los paquetes del TP parcial, pero siguen dependiendo del paquete externo `yahboom_rosmaster_gazebo` y del bring-up Classic/Fortress instalado en el workspace.
+- Pruebas sinteticas ejecutables sin ROS: `test/test_nav_core.py`, `test/test_mejoras.py` y `test/test_nodo_lazo_cerrado.py` (41 pruebas en total).
+- Probado en Gazebo Classic (14/11, escenarios S1–S6 de `RESULTADOS_EXPERIMENTOS.md`) y en el robot real del
+  aula (18/11 y 20/11, con `config/nav_real.yaml`; ver `tpf_conos/docs/notas_lab.md`). Depende del paquete externo
+  `yahboom_rosmaster_gazebo` y del bring-up Classic instalado en el workspace para la simulacion.
 
 ## 2. Dependencias
 
@@ -135,6 +137,16 @@ valores optimos hasta realizar pruebas:
 - `goal_tolerance`, `yaw_tolerance`: tolerancias de llegada.
 - `obstacle_stop_distance`, `obstacle_sector`: disparo de evasion.
 - `laser_x`, `laser_y`, `laser_yaw`: extrinsecos del LIDAR en base_link.
+- `scan_timeout`: si el `/scan` deja de llegar mas de esto, el robot frena hasta que vuelva (real: el Wi-Fi
+  lo corta cuando viaja la imagen de la camara).
+- `path_smoothing`: tramos rectos en vez de la escalera de 8 direcciones de A* (mapa del aula girado ~62 grados).
+- `keepout_file`: poligonos prohibidos (islas de mesas) que A* no cruza.
+- `ignorar_topic`, `ignorar_radio`, `ignorar_emergencia`, `ignorar_dist_goal`, `ignorar_ttl`: punto que no
+  cuenta como obstaculo no mapeado (el cono que busca la Parte C, publicado en `/conos/objetivo`). Solo se
+  aplica si el objetivo de navegacion esta a menos de `ignorar_dist_goal` del punto; con esos retornos
+  igual se frena a `ignorar_emergencia` m.
+
+Los valores del robot real estan en `config/nav_real.yaml`, con el motivo de cada cambio.
 
 Comenzar con velocidades bajas. Medir el radio real del robot, revisar la
 orientacion del LIDAR y verificar el sentido de `/cmd_vel` antes de habilitar
@@ -145,9 +157,10 @@ movimiento autonomo.
 Desde la raiz del repositorio (un archivo por vez, no hace falta pytest):
 
 ```bash
-python3 tpf_nav/test/test_nav_core.py            # 7 pruebas: A*, filtro, Pure Pursuit, angulo final
-python3 tpf_nav/test/test_mejoras.py             # 19 pruebas: convergencia, obstaculos, atasco, metricas
-python3 tpf_nav/test/test_nodo_lazo_cerrado.py   # 6 pruebas: nodo con ROS simulado (stubs) y robot cinematico
+python3 tpf_nav/test/test_nav_core.py            # 11 pruebas: A*, filtro, Pure Pursuit, angulo final, zonas
+python3 tpf_nav/test/test_mejoras.py             # 20 pruebas: convergencia, obstaculos, atasco, metricas
+python3 tpf_nav/test/test_nodo_lazo_cerrado.py   # 10 pruebas: nodo con ROS simulado (stubs) y robot cinematico
+                                                 # (corte de /scan, zonas prohibidas, cono objetivo ignorado)
 ```
 
 Verifican la logica de `nav_core.py` y la maquina de estados con un LIDAR sintetico. No prueban la integracion

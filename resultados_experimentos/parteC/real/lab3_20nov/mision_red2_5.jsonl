@@ -1,0 +1,6 @@
+{"x": 4.325870426984011, "y": 0.2015971216171613, "t": 0.0, "evento": "inicio"}
+{"desde": "INICIANDO", "hacia": "MIRANDO", "motivo": "6 sectores con algo por ver", "t": 0.0, "evento": "estado"}
+{"id": 1, "x": 5.746, "y": 2.203, "goal": [5.612, 1.879, 1.178], "camino_dist": 2.19, "dist_recta": 2.45, "rodea": false, "t": 0.24, "evento": "ir_a_cono"}
+{"desde": "MIRANDO", "hacia": "YENDO_A_CONO", "motivo": "cono #1 en (5.75, 2.20); aproximacion (5.61, 1.88) a 2.2 m de camino", "t": 0.24, "evento": "estado"}
+{"id": 1, "x": 5.607, "y": 2.26, "t": 2.44, "evento": "cono_actualizado"}
+{"id": 1, "x": 5.462, "y": 2.308, "t": 26.04, "evento": "cono_actualizado"}

@@ -1,0 +1,31 @@
+{"x": 4.1005674982671945, "y": -0.0437664828661104, "t": 0.0, "evento": "inicio"}
+{"desde": "INICIANDO", "hacia": "MIRANDO", "motivo": "6 sectores con algo por ver", "t": 0.0, "evento": "estado"}
+{"id": 1, "x": 5.826, "y": 2.614, "goal": [5.673, 2.244, 1.178], "camino_dist": 2.89, "dist_recta": 3.17, "rodea": false, "t": 0.24, "evento": "ir_a_cono"}
+{"desde": "MIRANDO", "hacia": "YENDO_A_CONO", "motivo": "cono #1 en (5.83, 2.61); aproximacion (5.67, 2.24) a 2.9 m de camino", "t": 0.24, "evento": "estado"}
+{"id": 1, "x": 5.668, "y": 2.653, "t": 5.84, "evento": "cono_actualizado"}
+{"id": 1, "x": 5.536, "y": 2.728, "t": 14.24, "evento": "cono_actualizado"}
+{"id": 1, "x": 5.728, "y": 2.759, "t": 16.44, "evento": "cono_actualizado"}
+{"id": 1, "x": 5.6, "y": 2.68, "t": 21.84, "evento": "cono_actualizado"}
+{"id": 2, "x": 6.551, "y": 3.882, "n": 3, "t": 22.52, "evento": "confirmado"}
+{"id": 1, "x": 5.484, "y": 2.58, "t": 25.64, "evento": "cono_actualizado"}
+{"id": 1, "x": 5.501, "y": 2.415, "t": 29.64, "evento": "cono_actualizado"}
+{"id": 1, "x": 5.647, "y": 2.459, "t": 35.25, "evento": "cono_actualizado"}
+{"id": 1, "x": 5.501, "y": 2.497, "t": 47.44, "evento": "cono_actualizado"}
+{"id": 1, "dist": 0.577, "cono": [5.536, 2.537], "t": 66.64, "evento": "reaproximacion"}
+{"id": 1, "cono": [5.607, 2.474], "pose": [5.473, 1.963, 1.082], "dist_estimada": 0.528, "motivo": "a 0.53 m del cono (llegada_atasco); tpf_nav en RECUPERANDO", "t": 75.0, "evento": "llegada"}
+{"desde": "YENDO_A_CONO", "hacia": "EN_CONO", "motivo": "llegue al cono #1 (a 0.53 m segun la estimacion; a 0.53 m del cono (llegada_atasco); tpf_nav en RECUPERANDO)", "t": 75.0, "evento": "estado"}
+{"desde": "EN_CONO", "hacia": "EXPLORANDO", "motivo": "se sigue buscando otros conos rojos", "t": 83.2, "evento": "estado"}
+{"id": 2, "x": 6.48, "y": 3.711, "goal": [6.327, 3.341, 1.178], "camino_dist": 1.7, "dist_recta": 2.02, "rodea": false, "t": 83.44, "evento": "ir_a_cono"}
+{"desde": "EXPLORANDO", "hacia": "YENDO_A_CONO", "motivo": "cono #2 en (6.48, 3.71); aproximacion (6.33, 3.34) a 1.7 m de camino", "t": 83.44, "evento": "estado"}
+{"id": 2, "x": 6.576, "y": 3.828, "t": 90.24, "evento": "cono_actualizado"}
+{"id": 2, "x": 6.593, "y": 3.673, "t": 95.24, "evento": "cono_actualizado"}
+{"id": 2, "x": 6.743, "y": 3.641, "t": 99.24, "evento": "cono_actualizado"}
+{"id": 2, "x": 6.601, "y": 3.699, "t": 111.24, "evento": "cono_actualizado"}
+{"id": 2, "x": 6.739, "y": 3.627, "t": 115.24, "evento": "cono_actualizado"}
+{"id": 2, "dist": 0.538, "cono": [6.677, 3.726], "t": 140.24, "evento": "reaproximacion"}
+{"id": 2, "dist": 0.523, "cono": [6.7, 3.729], "t": 155.44, "evento": "reaproximacion"}
+{"id": 2, "cono": [6.655, 3.727], "pose": [6.564, 3.23, 1.194], "dist_estimada": 0.505, "motivo": "tpf_nav: OBJETIVO_ALCANZADO", "t": 168.2, "evento": "llegada"}
+{"desde": "YENDO_A_CONO", "hacia": "EN_CONO", "motivo": "llegue al cono #2 (a 0.51 m segun la estimacion; tpf_nav: OBJETIVO_ALCANZADO)", "t": 168.2, "evento": "estado"}
+{"desde": "EN_CONO", "hacia": "EXPLORANDO", "motivo": "se sigue buscando otros conos rojos", "t": 176.4, "evento": "estado"}
+{"x": 8.93, "y": 1.53, "cobertura": 0.143, "t": 176.67, "evento": "punto"}
+{"desde": "EXPLORANDO", "hacia": "YENDO_A_PUNTO", "motivo": "punto de observacion (8.9, 1.5)", "t": 176.67, "evento": "estado"}

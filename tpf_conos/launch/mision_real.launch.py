@@ -10,9 +10,10 @@ Por defecto usa maps/mapa_aula_v2_limpio.yaml y sus zonas prohibidas
 La pose inicial se da con "2D Pose Estimate" en RViz; la mision arranca sola
 cuando tpf_nav queda LISTO.
 
-Con el detector corriendo en el robot (docs/detector_en_robot.sh), lanzar con
-detector:=false: si el detector corre en esta compu se trae la imagen sin
-comprimir por Wi-Fi y eso corta el /scan (el robot queda frenado).
+El detector corre en esta compu con camara bajo demanda (conos_real.yaml):
+la imagen sin comprimir por Wi-Fi corta el /scan, asi que solo se escucha la
+camara en las pausas de mirar, con el robot quieto (topico /conos/camara).
+detector:=false queda para correr el detector en otro lado.
 """
 import os
 
@@ -23,6 +24,7 @@ from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
@@ -30,6 +32,8 @@ def generate_launch_description():
     nav_share = get_package_share_directory("tpf_nav")
     params = LaunchConfiguration("params_file")
     zonas = LaunchConfiguration("zonas")
+    bajo_demanda = ParameterValue(LaunchConfiguration("camara_bajo_demanda"), value_type=bool)
+    buscar_todos = ParameterValue(LaunchConfiguration("buscar_todos"), value_type=bool)
     # GroupAction con alcance propio: los argumentos que se le pasan a
     # nav.launch.py (params_file, rviz, ...) son configuraciones de launch
     # globales. Sin el grupo, params_file:=nav_real.yaml y rviz:=false pisaban
@@ -55,18 +59,26 @@ def generate_launch_description():
         DeclareLaunchArgument("rviz", default_value="true"),
         DeclareLaunchArgument("log", default_value=""),
         DeclareLaunchArgument("image_topic", default_value="/cam_1/color/image_raw",
-                              description="Plan B: /cam_1/color/image_lento (docs/relay_camara.py en el robot)"),
+                              description="topico de la imagen (sin comprimir; .../compressed si el robot lo publicara)"),
+        DeclareLaunchArgument("camara_bajo_demanda", default_value="true",
+                              description="false = camara siempre abierta (solo en una red que "
+                                          "aguante la imagen sin comprimir sin cortar el /scan)"),
+        DeclareLaunchArgument("buscar_todos", default_value="false",
+                              description="true = al llegar a un cono rojo sigue buscando otros"),
         DeclareLaunchArgument("detector", default_value="true",
-                              description="false = el detector corre en el robot (por ssh)"),
+                              description="false = no lanzar el detector en esta compu"),
         nav,
         Node(package="tpf_conos", executable="detector", name="detector_conos",
              output="screen",
-             parameters=[params, {"image_topic": LaunchConfiguration("image_topic")}],
+             parameters=[params, {"image_topic": LaunchConfiguration("image_topic"),
+                                  "camara_bajo_demanda": bajo_demanda}],
              condition=IfCondition(LaunchConfiguration("detector"))),
         Node(package="tpf_conos", executable="mision", name="mision_conos", output="screen",
              parameters=[params, {"odom_topic": LaunchConfiguration("odom_topic"),
                                   "log_path": LaunchConfiguration("log"),
-                                  "zonas_file": zonas}]),
+                                  "zonas_file": zonas,
+                                  "camara_bajo_demanda": bajo_demanda,
+                                  "buscar_todos": buscar_todos}]),
         Node(package="rviz2", executable="rviz2", output="screen",
              arguments=["-d", os.path.join(share, "rviz", "conos.rviz")],
              condition=IfCondition(LaunchConfiguration("rviz"))),

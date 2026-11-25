@@ -65,6 +65,15 @@ tpf_nav:
     recovery_spin_time: 5.0
     max_recoveries: 3
 
+    # 20/11: el LIDAR ve el cono objetivo como obstaculo no mapeado y tpf_nav no
+    # dejaba acercarse (EVADIENDO al lado del cono). La mision publica el cono en
+    # /conos/objetivo y aca se ignoran los retornos a menos de ignorar_radio de el
+    # (la estimacion del cono tuvo ~0,25 m de error). Con esos puntos igual se
+    # frena si quedan a menos de ignorar_emergencia adelante.
+    ignorar_topic: /conos/objetivo  # 20/11: reactivado; si se traba cerca, la mision usa llegada_atasco
+    ignorar_radio: 0.35
+    ignorar_emergencia: 0.20
+
     control_period: 0.10
 
     # REAL: el Wi-Fi corta /scan hasta ~28 s cuando se recibe la imagen. Si no

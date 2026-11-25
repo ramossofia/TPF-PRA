@@ -109,47 +109,54 @@ Terminal 1, un bag liviano **sin imágenes** para analizar después (no carga el
 ros2 bag record -o ~/mision_bag_1 /scan /odom /tf /tf_static /amcl_pose /nav_state /nav_path \
   /cmd_vel /conos/observaciones /conos/estado_mision /conos/objetivo /conos/marcadores
 ```
-### 4.0 Detector en el robot (arreglo del 19/11)
-El 19/11 el `/scan` andaba bien hasta lanzar la misión y ahí aparecía `/scan sin datos`. Causa: el
-detector corría en la compu del labo y se traía la imagen sin comprimir por Wi-Fi (~4,6 MB/s), que tapa
-el `/scan` (lo mismo que se vio en el bag del día 1). Desactivar la imagen en RViz **no** cambia nada:
-el que se suscribe a la cámara es el nodo del detector, no RViz. Ahora el detector corre **en el robot**
-y por el Wi-Fi solo viajan las detecciones.
+### 4.0 Cámara bajo demanda (arreglo del 20/11)
+El 19/11 y el 20/11 el `/scan` andaba bien hasta lanzar el detector en la compu. Ahí se cortaban el
+`/scan` y la `/odom`: el detector se trae la imagen sin comprimir por Wi-Fi (la cámara está a 30 fps,
+~7 MB/s) y tapa todo lo demás. El 20/11, con solo el detector andando, llegaban **~0,3 cuadros/s** y una
+suscripción nueva a `/scan` no recibió nada en 30 s. Al cortar el detector, el `/scan` volvió a ~7,6 Hz.
 
-Una vez por versión, desde la compu del labo:
-```bash
-scp -r ~/ws_tpf2/src/TPF-PRA/tpf_conos <usuario>@<ip_robot>:~/
-```
-Terminal 3, en el robot (dejarla abierta durante la misión):
-```bash
-ssh <usuario>@<ip_robot>
-bash ~/tpf_conos/docs/detector_en_robot.sh <ID>      # el mismo ROS_DOMAIN_ID que la compu
-```
-Cada 10 s tiene que imprimir `N cuadros procesados` con N subiendo de a ~50 (5 Hz). Si dice que falta
-rclpy/OpenCV y el ROS del robot está en un docker, entrar al contenedor (`docker ps`, `docker exec -it
-<nombre> bash`) y correrlo ahí.
+No se puede correr nada en el robot por ssh. Bajar `color_fps` con `set_parameters` responde
+`successful=True` pero la cámara sigue en 30 fps: el driver lo lee solo al arrancar.
 
-Chequeo en la compu, con el detector del robot andando: `ros2 topic hz /scan` tiene que seguir en ~7,4 Hz
-y `ros2 topic hz /conos/observaciones` en ~5 Hz.
+Arreglo (`camara_bajo_demanda: true` en `conos_real.yaml`): el detector corre en la compu pero
+**solo se suscribe a la imagen en las pausas de mirar, con el robot quieto**. La misión lo pide por
+`/conos/camara` (`Bool`). Sin suscriptor el robot no manda la imagen, así que mientras el robot anda o gira
+el Wi-Fi queda libre para el `/scan`. Mientras mira quieto, el `/scan` se corta: no importa, porque no se
+mueve (tpf_nav frena solo y sigue cuando el scan vuelve).
 
-Terminal 2 (en la compu), **con `detector:=false`**:
-```bash
-ros2 launch tpf_conos mision_real.launch.py detector:=false log:=$HOME/mision1.jsonl
-```
-**No volver a lanzar con el detector en la compu y la imagen sin comprimir** (`detector:=true` sin más):
-es lo del 19/11, el robot casi no se mueve (el giro inicial no terminó en una hora).
+Dentro de cada pausa la cámara se abre de a ratos cortos: `ventana_camara` (2 s) abierta y
+`descanso_camara` (3 s) cerrada, y así hasta juntar `cuadros_min_pausa` (4) cuadros. También sigue
+mientras haya un cono candidato visto en esa pausa sin confirmar, con un tope de `pausa_max` (30 s).
+Motivo, de la primera misión del 20/11: abierta 1,6 s llegaron 8 cuadros y el `/scan` siguió bien;
+abierta 30 s llegaron solo 4 y el `/scan` tardó ~26 s en volver después de cerrarla. La imagen se
+acumula en el Wi-Fi, así que aperturas largas no traen más cuadros y empeoran el corte.
 
-Plan B, si el detector no puede correr en el robot (por ejemplo, falta OpenCV) pero `rclpy` sí está:
-en el robot, un relay que reenvía la cámara a 2 cuadros/s (unas 10 veces menos tráfico):
+Terminal 2 (en la compu), el detector va incluido:
 ```bash
-python3 ~/tpf_conos/docs/relay_camara.py          # en el robot; "1.0" = 1 cuadro/s si sigue cortando
+ros2 launch tpf_conos mision_real.launch.py log:=$HOME/mision1.jsonl
 ```
-y en la compu el detector lee ese tópico:
+Qué mirar en la salida:
+- `detector_conos`: `Camara ABIERTA` / `Camara cerrada` al empezar y terminar cada pausa. Cada 10 s
+  imprime `N cuadros procesados ... camara cerrada (K aperturas)`.
+- `mision_conos`: `Pausa de mirar de 30 s sin ningun cuadro de camara` = esa pausa no recibió imagen.
+  Si pasa en todas, subir `pausa_max` en `conos_real.yaml` (recompilar no hace falta con `--symlink-install`,
+  sí relanzar).
+- En otra terminal, `ros2 topic echo /conos/camara` muestra cuándo se pide la cámara, y
+  `ros2 topic hz /scan` tiene que volver a ~7,6 Hz cada vez que la cámara se cierra.
+
+En el log (`mision1.jsonl`) cada pausa queda como evento `pausa` con su duración y cuántos cuadros
+llegaron; al final, `pausas` lista los cuadros por pausa (sirve para la pregunta del ancho de banda).
+
+Si la red aguanta la imagen sin comprimir (la tarde del 20/11, con otra red, el `/scan` siguió a ~7,5 Hz
+con la cámara abierta), se puede dejar la cámara siempre abierta y seguir buscando después del primer cono:
 ```bash
-ros2 launch tpf_conos mision_real.launch.py image_topic:=/cam_1/color/image_lento log:=$HOME/mision1.jsonl
+ros2 launch tpf_conos mision_real.launch.py camara_bajo_demanda:=false buscar_todos:=true log:=$HOME/mision_red2_1.jsonl
 ```
-Antes de lanzar, con el relay andando: `ros2 topic hz /scan` (~7,4 Hz) y
-`ros2 topic hz /cam_1/color/image_lento` (~2 Hz). Si el scan se corta, bajar a 1 cuadro/s.
+Antes de lanzar así, comprobar con el detector andando que `ros2 topic hz /scan` no baja de ~7 Hz.
+
+Los scripts para correr el detector o un relay de la cámara en el robot por ssh se sacaron del repo
+(no está permitido entrar al robot); quedan en el historial de git (commit `684adef`).
+
 Dar "2D Pose Estimate": la misión arranca sola (gira para mirar, explora, va al cono).
 
 Escenarios (filmar el robot con el celular y, si se puede, la pantalla con RViz):
@@ -159,10 +166,10 @@ Escenarios (filmar el robot con el celular y, si se puede, la pantalla con RViz)
 
 Entre corridas, cambiar `log:=` y `-o` del bag (`mision2.jsonl`, `mision_bag_2`, ...).
 
-Si el detector corre en la compu (plan B) y la imagen se corta mucho (`0 cuadros procesados` o la
-misión gira sin ver nada): cerrar todo lo que reciba la cámara además del detector (en RViz no agregar
-la imagen ni `rqt_image_view`). El robot igual frena solo cuando se corta el `/scan`. Con el detector en
-el robot, en RViz no se ve `/conos/debug` (a propósito: sería otra imagen por Wi-Fi).
+Con la cámara bajo demanda no abrir nada más que reciba la cámara del robot (en RViz no agregar
+`/cam_1/color/image_raw`, ni `rqt_image_view`): esa suscripción quedaría abierta todo el tiempo y vuelve
+a tapar el `/scan` aunque el robot esté andando. `/conos/debug` en RViz sí se puede ver: la publica el
+detector en la misma compu (no cruza el Wi-Fi) y solo se actualiza durante las pausas.
 
 ## 5. Antes de irse
 - [ ] Copiar a una carpeta y subir a Drive: `~/mision*.jsonl`, `~/mision_bag_*`, los videos y los

@@ -1,0 +1,22 @@
+{"x": 7.055304217243677, "y": -7.203662992931513, "t": 0.0, "evento": "inicio"}
+{"desde": "INICIANDO", "hacia": "MIRANDO", "motivo": "6 sectores con algo por ver", "t": 0.0, "evento": "estado"}
+{"duracion": 1.6, "cuadros": 6, "candidato_sin_confirmar": false, "t": 1.6, "evento": "pausa"}
+{"duracion": 27.0, "cuadros": 4, "candidato_sin_confirmar": false, "t": 31.6, "evento": "pausa"}
+{"duracion": 27.0, "cuadros": 4, "candidato_sin_confirmar": false, "t": 61.6, "evento": "pausa"}
+{"duracion": 1.6, "cuadros": 5, "candidato_sin_confirmar": false, "t": 66.2, "evento": "pausa"}
+{"duracion": 5.6, "cuadros": 4, "candidato_sin_confirmar": false, "t": 99.2, "evento": "pausa"}
+{"duracion": 25.4, "cuadros": 4, "candidato_sin_confirmar": false, "t": 127.8, "evento": "pausa"}
+{"desde": "MIRANDO", "hacia": "EXPLORANDO", "motivo": "fin del barrido", "t": 127.8, "evento": "estado"}
+{"x": 5.73, "y": -4.87, "cobertura": 0.067, "t": 128.08, "evento": "punto"}
+{"desde": "EXPLORANDO", "hacia": "YENDO_A_PUNTO", "motivo": "punto de observacion (5.7, -4.9)", "t": 128.08, "evento": "estado"}
+{"desde": "YENDO_A_PUNTO", "hacia": "MIRANDO", "motivo": "6 sectores con algo por ver", "t": 154.4, "evento": "estado"}
+{"duracion": 30.2, "cuadros": 3, "candidato_sin_confirmar": false, "t": 184.6, "evento": "pausa"}
+{"id": 1, "x": 3.277, "y": -4.364, "goal": [3.693, -4.537, 2.749], "camino_dist": 2.12, "dist_recta": 2.41, "rodea": false, "t": 189.44, "evento": "ir_a_cono"}
+{"desde": "MIRANDO", "hacia": "YENDO_A_CONO", "motivo": "cono #1 en (3.28, -4.36); aproximacion (3.69, -4.54) a 2.1 m de camino", "t": 189.44, "evento": "estado"}
+{"id": 1, "dist": 0.737, "cono": [3.277, -4.364], "t": 236.24, "evento": "reaproximacion"}
+{"id": 1, "goal": [3.59544381800498, -4.6825589982656854, 2.3561944901923444], "t": 244.6, "evento": "reintento_aproximacion"}
+{"id": 1, "goal": [3.727245766471034, -4.364360946731739, 3.141592653589793], "t": 244.8, "evento": "reintento_aproximacion"}
+{"id": 1, "cono": [3.277, -4.364], "pose": [3.765, -4.567, -2.811], "dist_estimada": 0.528, "motivo": "a 0.53 m del cono (llegada_cerca); tpf_nav en SIGUIENDO_RUTA", "t": 249.0, "evento": "llegada"}
+{"desde": "YENDO_A_CONO", "hacia": "EN_CONO", "motivo": "llegue al cono #1 (a 0.53 m segun la estimacion; a 0.53 m del cono (llegada_cerca); tpf_nav en SIGUIENDO_RUTA)", "t": 249.0, "evento": "estado"}
+{"desde": "EN_CONO", "hacia": "TERMINADO", "motivo": "cono rojo alcanzado", "t": 252.2, "evento": "estado"}
+{"motivo": "cono rojo alcanzado", "cobertura": 0.104, "duracion": 252.2, "conos": [[1, "visitado", 3.28, -4.36, 5]], "cuadros": 39, "cuadros_girando": 4, "obs": 5, "obs_en_pared": 0, "llegadas": [[1, 3.28, -4.36]], "pausas": [6, 4, 4, 5, 4, 4, 3], "t": 252.2, "evento": "fin"}

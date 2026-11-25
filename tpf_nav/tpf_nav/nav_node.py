@@ -5,7 +5,7 @@ import time
 
 import numpy as np
 import rclpy
-from geometry_msgs.msg import (PoseStamped, PoseWithCovarianceStamped,
+from geometry_msgs.msg import (PointStamped, PoseStamped, PoseWithCovarianceStamped,
                                TransformStamped, Twist)
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from rclpy.node import Node
@@ -74,6 +74,14 @@ class NavegacionNode(Node):
             # Tramos rectos en vez de la escalera de 8 direcciones de A* (en el
             # aula el mapa quedo girado ~62 grados y la escalera hacia zigzag).
             "path_smoothing": False,
+            # Objetivo que no cuenta como obstaculo (el cono que se esta buscando:
+            # el LIDAR lo ve como obstaculo no mapeado y no deja acercarse).
+            # "" = desactivado. Solo se aplica mientras el objetivo de navegacion
+            # esta a menos de ignorar_dist_goal del punto y por ignorar_ttl s.
+            "ignorar_topic": "", "ignorar_radio": 0.35, "ignorar_dist_goal": 1.2,
+            "ignorar_ttl": 120.0,
+            # Con los puntos ignorados se sigue frenando, pero mas cerca.
+            "ignorar_emergencia": 0.20,
         }
         for nombre, valor in defaults.items():
             self.declare_parameter(nombre, valor)
@@ -146,6 +154,10 @@ class NavegacionNode(Node):
         self.create_subscription(PoseWithCovarianceStamped, self.p["initial_pose_topic"],
                                  self.initial_pose_cb, 10)
         self.create_subscription(PoseStamped, self.p["goal_topic"], self.goal_cb, 10)
+        self.ignorar = None        # (x, y, t_recibido) en el marco del mapa
+        self.pts_ignorados = np.empty((0, 2))
+        if self.p["ignorar_topic"]:
+            self.create_subscription(PointStamped, self.p["ignorar_topic"], self.ignorar_cb, 10)
         self.create_timer(float(self.p["control_period"]), self.control_cb)
         self.get_logger().info("tpf_nav iniciado. Estado: ESPERANDO_MAPA")
 
@@ -324,15 +336,43 @@ class NavegacionNode(Node):
     def _radio_planificacion(self):
         return float(self.p["robot_radius"]) + float(self.p["safety_margin"])
 
+    def ignorar_cb(self, msg):
+        frame = msg.header.frame_id.lstrip("/")
+        if frame and frame != self.p["map_frame"]:
+            return
+        self.ignorar = (msg.point.x, msg.point.y, self.ahora())
+
+    def _punto_ignorado(self, t):
+        """Punto a ignorar si esta vigente y el objetivo actual es ir hacia el."""
+        if self.ignorar is None or self.goal is None:
+            return None
+        x, y, t_rx = self.ignorar
+        if t - t_rx > float(self.p["ignorar_ttl"]):
+            return None
+        if math.hypot(self.goal[0] - x, self.goal[1] - y) > float(self.p["ignorar_dist_goal"]):
+            return None
+        return x, y
+
     def _actualizar_obstaculos(self, t):
         """Detecta retornos del LIDAR que el mapa estatico NO explica y los
-        guarda en memoria. Devuelve los puntos de este scan."""
+        guarda en memoria. Devuelve los puntos de este scan. Los que caen cerca
+        del punto ignorado (el cono objetivo) quedan aparte en pts_ignorados."""
         if self.scan is None or self.pose is None or self.mapa is None:
             return np.empty((0, 2))
         pts = puntos_no_mapeados(
             self.mapa, self.pose, self.scan.ranges, self.scan_angulos,
             self.scan.range_min, self.scan.range_max, self._laser_pose(),
             umbral=float(self.p["obstacle_map_tolerance"]))
+        self.pts_ignorados = np.empty((0, 2))
+        ign = self._punto_ignorado(t)
+        if ign is not None and len(pts):
+            cerca = np.hypot(pts[:, 0] - ign[0], pts[:, 1] - ign[1]) < float(self.p["ignorar_radio"])
+            self.pts_ignorados, pts = pts[cerca], pts[~cerca]
+        if ign is not None:
+            # Lo recordado de antes (cuando el cono todavia contaba) tambien se saca.
+            r = float(self.p["ignorar_radio"])
+            self.memoria.items = [(ti, p[np.hypot(p[:, 0] - ign[0], p[:, 1] - ign[1]) >= r])
+                                  for ti, p in self.memoria.items]
         self.memoria.agregar(t, pts)
         return pts
 
@@ -490,7 +530,10 @@ class NavegacionNode(Node):
         recordados = self.memoria.puntos(t)
         d_front = distancia_frontal(self.pose, pts)
         bloquea = ruta_bloqueada(self.camino, self.indice_camino, recordados, radio)
-        emergencia = d_front < float(self.p["emergency_stop_distance"])
+        d_ign = distancia_frontal(self.pose, self.pts_ignorados)
+        emergencia = (d_front < float(self.p["emergency_stop_distance"]) or
+                      d_ign < float(self.p["ignorar_emergencia"]))
+        d_front = min(d_front, d_ign)
 
         if self.estado == "SIGUIENDO_RUTA" and (bloquea or emergencia):
             self.publicar_parada()

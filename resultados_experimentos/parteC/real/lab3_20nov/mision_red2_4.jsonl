@@ -1,0 +1,19 @@
+{"x": 4.2222037557951655, "y": 0.2046728516743368, "t": 0.0, "evento": "inicio"}
+{"desde": "INICIANDO", "hacia": "MIRANDO", "motivo": "6 sectores con algo por ver", "t": 0.0, "evento": "estado"}
+{"id": 1, "x": 5.651, "y": 2.191, "goal": [5.44, 1.683, 1.178], "camino_dist": 1.95, "dist_recta": 2.45, "rodea": false, "t": 0.24, "evento": "ir_a_cono"}
+{"desde": "MIRANDO", "hacia": "YENDO_A_CONO", "motivo": "cono #1 en (5.65, 2.19); aproximacion (5.44, 1.68) a 1.9 m de camino", "t": 0.24, "evento": "estado"}
+{"id": 1, "x": 5.463, "y": 2.267, "t": 3.44, "evento": "cono_actualizado"}
+{"id": 1, "x": 5.491, "y": 2.092, "t": 6.84, "evento": "cono_actualizado"}
+{"id": 1, "cono": [5.46, 2.053], "pose": [5.458, 1.568, 1.043], "dist_estimada": 0.486, "motivo": "tpf_nav: OBJETIVO_ALCANZADO", "t": 23.6, "evento": "llegada"}
+{"desde": "YENDO_A_CONO", "hacia": "EN_CONO", "motivo": "llegue al cono #1 (a 0.49 m segun la estimacion; tpf_nav: OBJETIVO_ALCANZADO)", "t": 23.6, "evento": "estado"}
+{"desde": "EN_CONO", "hacia": "EXPLORANDO", "motivo": "se sigue buscando otros conos rojos", "t": 31.8, "evento": "estado"}
+{"id": 2, "x": 6.596, "y": 3.809, "goal": [6.386, 3.301, 1.178], "camino_dist": 2.12, "dist_recta": 2.52, "rodea": false, "t": 32.04, "evento": "ir_a_cono"}
+{"desde": "EXPLORANDO", "hacia": "YENDO_A_CONO", "motivo": "cono #2 en (6.60, 3.81); aproximacion (6.39, 3.30) a 2.1 m de camino", "t": 32.04, "evento": "estado"}
+{"id": 2, "x": 6.46, "y": 3.893, "t": 36.64, "evento": "cono_actualizado"}
+{"id": 2, "x": 6.752, "y": 3.69, "t": 38.84, "evento": "cono_actualizado"}
+{"id": 2, "x": 6.571, "y": 3.74, "t": 41.04, "evento": "cono_actualizado"}
+{"id": 2, "cono": [6.641, 3.849], "pose": [6.468, 3.18, 1.182], "dist_estimada": 0.691, "motivo": "tpf_nav: OBJETIVO_ALCANZADO", "t": 50.2, "evento": "llegada"}
+{"desde": "YENDO_A_CONO", "hacia": "EN_CONO", "motivo": "llegue al cono #2 (a 0.69 m segun la estimacion; tpf_nav: OBJETIVO_ALCANZADO)", "t": 50.2, "evento": "estado"}
+{"desde": "EN_CONO", "hacia": "EXPLORANDO", "motivo": "se sigue buscando otros conos rojos", "t": 58.4, "evento": "estado"}
+{"x": 8.93, "y": 1.53, "cobertura": 0.143, "t": 58.67, "evento": "punto"}
+{"desde": "EXPLORANDO", "hacia": "YENDO_A_PUNTO", "motivo": "punto de observacion (8.9, 1.5)", "t": 58.67, "evento": "estado"}

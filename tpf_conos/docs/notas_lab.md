@@ -152,3 +152,55 @@ llega una ráfaga mientras el cono está en el campo de visión.
 - Lo que en sim no existe y en el real fue limitante: ancho de banda de la imagen por Wi-Fi, robot que
   pierde los tópicos, gente que se mueve, mapa girado respecto de la grilla.
 - Lo que anduvo igual que en sim: localización con el mapa del SLAM propio, evasión de un obstáculo nuevo.
+
+---
+
+# Día 3 (20/11): misión completa en el robot real
+
+Cambios del día (venían sin commitear en `~/ws_tpf2`, ahora en el repo): cámara bajo demanda, llegada
+al cono con `llegada_cerca` / `llegada_atasco`, `tpf_nav` ignora el cono objetivo como obstáculo,
+`standoff` 0.40, `espera_inicial` 5 s. Logs, tabla por corrida y trayectorias en
+[`resultados_experimentos/parteC/real/lab3_20nov/`](../../resultados_experimentos/parteC/real/lab3_20nov/)
+(`resumen.md`, generado con `resumen_real.py`). Los bags (sin imágenes, 3–31 MB cada uno) no están en el repo.
+
+## Mañana: red del labo, cámara bajo demanda (`mision1`–`mision10`)
+- Con el detector escuchando la imagen todo el tiempo llegaban **~0,3 cuadros/s** y el `/scan` se cortaba
+  (una suscripción nueva a `/scan` no recibió nada en 30 s). Al cortar el detector, volvía a ~7,6 Hz.
+  Entrar al robot por ssh no está permitido, y bajar `color_fps` en caliente no tiene efecto: el driver lo
+  lee solo al arrancar.
+- Arreglo: **cámara bajo demanda**. El detector se suscribe a la imagen solo en las pausas de mirar, con
+  el robot quieto, de a ventanas de 2 s abiertas y 3 s cerradas. En `mision1`: abierta 1,6 s llegaron
+  8 cuadros y el `/scan` siguió bien; abierta 30 s llegaron 4 y el `/scan` tardó ~26 s en volver.
+- Aun así, en los bags de la mañana el `/scan` promedió **3,9–6,6 Hz**, con 8–9 cortes de más de 2 s por
+  corrida (de hasta 29 s). Las pausas juntaron 3,7–5,2 cuadros en promedio.
+- `mision2`, `mision9` y `mision10`: **cono rojo alcanzado** (`TERMINADO`). `mision2` lo vio en el giro
+  inicial y llegó en 58 s. `mision9` y `mision10` no lo veían desde el inicio: barrido, ir al punto de
+  observación (5,7; −4,9), verlo y llegar (193 s y 252 s).
+- `mision8`: confirmó el cono pero **nunca llegó**. Estuvo 2,5 min a 0,55–0,6 m del cono, con 8
+  reintentos de aproximación y 222 entradas a `EVADIENDO` (bag `mision_bag_7`): el LIDAR ve el cono
+  como obstáculo no mapeado y `tpf_nav` no deja acercarse. De ahí salieron `ignorar_topic` en
+  `nav_real.yaml` y `llegada_cerca` en la misión.
+- `standoff`: 0.55 quedaba lejos; con 0.35 quedaba tan cerca que después no podía esquivar el cono → 0.40.
+- `espera_inicial: 5`: el primer tramo iba a tirones porque arrancaba antes de que convergiera el filtro.
+- `mision3`, `6` y `7` quedaron vacíos (no arrancaron); `mision1`, `4` y `5` se cortaron a mano.
+
+## Tarde: otra red Wi-Fi (`mision_red2_*`), cámara siempre abierta
+- Con otra red el `/scan` siguió a **~7,5 Hz con la cámara abierta, sin cortes de más de 2 s**. Se lanzó
+  con `camara_bajo_demanda:=false buscar_todos:=true` (la misión fue a dos conos en cada corrida; **completar**:
+  cuántos conos rojos y distractores había).
+- `red2_3`, `red2_4`, `red2_6` y `red2_7`: **los dos conos alcanzados**. El primero, a los 21–75 s; el
+  segundo, a los 50–168 s. `red2_1`: un cono (183 s) y después se cortó. `red2_5` se cortó a los 26 s.
+- `red2_1` quedó trabado a 0,56 m del cono (según la estimación) en `RECUPERANDO` → `llegada_atasco: 0.8`.
+  Se usó en 2 llegadas (`red2_6` y `red2_7`).
+- Distancia de llegada al cono **estimado**: 0,45–0,69 m (el cono real no se midió). La estimación del
+  cono se fue corrigiendo mientras se acercaba (eventos `cono_actualizado`, saltos de 0,1–0,2 m).
+
+## Para el informe
+- **Pregunta 2:** a la mañana, con el mismo código, el limitante fue el ancho de banda: la imagen sin
+  comprimir por Wi-Fi corta el `/scan`, y sin `/scan` el robot frena. Con otra red, la misma misión llegó
+  a los conos en una fracción del tiempo (primer cono: mediana 46 s a la tarde y 190 s a la mañana). La
+  otra traba fue la aproximación final: el cono es un obstáculo para la evasión.
+- **Pregunta 1:** los logs no dicen si cada cono alcanzado era rojo (no hay ground truth); **completar**
+  con lo que se vio en el lab y en el video. Con pocos cuadros, el criterio de 3 observaciones en ≥0,8 s
+  obliga a pausas más largas.
+- Falta: link al video y, si se quiere, subir los bags a Drive (`mision_bag_*`).

@@ -28,7 +28,17 @@ la misma posición con otro ángulo).
 ### Misión
 - **Rastreo:** las observaciones se llevan al mapa con la odometría interpolada al instante de la imagen, corregida con la pose del filtro. Se agrupan en hipótesis y una hipótesis se **confirma** con ≥3 observaciones repartidas en ≥0,8 s. Las candidatas que deberían verse y no se ven pierden puntos y se borran (evidencia negativa). Se descartan las observaciones que caen dentro de una pared y los cuadros tomados girando rápido.
 - **Exploración (antes de ver un cono):** next-best-view por cobertura de cámara. Se lleva una grilla de "piso ya mirado". Cada candidato (grilla de 1 m sobre lo libre alcanzable) se puntúa como `m² sin mirar visibles / (distancia por camino + costo de giro)`. En el punto elegido el robot gira solo hacia los sectores que todavía tienen algo sin ver, con una pausa en cada uno. La exploración termina cuando no queda zona sin mirar alcanzable.
-- **Aproximación:** se generan puntos a 0,55, 0,75 y 1,0 m alrededor del cono, libres y con línea de vista al cono. Se ordenan por **distancia por camino** (BFS sobre el mapa), no en línea recta. Por eso, si el cono se vio por un hueco, el punto elegido queda del lado del cono y A* da la vuelta. Si `tpf_nav` responde inalcanzable, se prueba el siguiente punto.
+- **Aproximación:** se generan puntos a `standoff` (0,55 m en sim, 0,40 m en el real), 0,75 y 1,0 m alrededor del cono, libres y con línea de vista al cono. Se ordenan por **distancia por camino** (BFS sobre el mapa), no en línea recta. Por eso, si el cono se vio por un hueco, el punto elegido queda del lado del cono y A* da la vuelta. Si `tpf_nav` responde inalcanzable, se prueba el siguiente punto.
+
+- **Llegada (robot real):** el LIDAR ve el cono como obstáculo no mapeado. La misión publica el cono en
+  `/conos/objetivo` y `tpf_nav` ignora los retornos a menos de `ignorar_radio` de él (sigue frenando a
+  `ignorar_emergencia`). Además la misión da por alcanzado el cono si queda a menos de `llegada_cerca`
+  aunque `tpf_nav` no lo diga, o a menos de `llegada_atasco` si `tpf_nav` se traba (`RECUPERANDO`/inalcanzable).
+  Si llega más lejos que `standoff + margen_reaproximacion`, hace hasta 2 aproximaciones cortas más.
+- **Cámara bajo demanda (robot real):** la imagen sin comprimir por Wi-Fi corta el `/scan`. Con
+  `camara_bajo_demanda: true` el detector se suscribe a la imagen solo cuando la misión publica `True` en
+  `/conos/camara`: en las pausas de mirar, con el robot quieto, de a ventanas de `ventana_camara` s.
+  La pausa sigue hasta juntar `cuadros_min_pausa` cuadros o `pausa_max` s.
 
 Estados: `INICIANDO → MIRANDO → EXPLORANDO → YENDO_A_PUNTO → MIRANDO …`. Desde
 cualquiera de esos pasa a `YENDO_A_CONO → EN_CONO`, y de ahí a `EXPLORANDO`
@@ -46,7 +56,10 @@ Robot real (ver `docs/guia_lab_2.md`; mapa del aula y zonas prohibidas por defec
 ```bash
 ros2 launch tpf_conos nav_real.launch.py                          # solo navegacion
 ros2 launch tpf_conos mision_real.launch.py log:=$HOME/mision.jsonl
+# red que aguanta la imagen: camara siempre abierta y seguir buscando otros conos
+ros2 launch tpf_conos mision_real.launch.py camara_bajo_demanda:=false buscar_todos:=true log:=$HOME/mision.jsonl
 ```
+Corridas en el aula del 20/11 (logs, tabla y trayectorias): `resultados_experimentos/parteC/real/lab3_20nov/`.
 
 Ajuste del detector sobre un rosbag:
 ```bash
@@ -65,11 +78,15 @@ ros2 run tpf_conos ajustar_hsv <carpeta> --evaluar etiquetas.csv     # VP/FP/FN
 | `/conos/estado_mision` | String | Estado de la máquina. |
 | `/conos/marcadores` | MarkerArray | Hipótesis: gris = candidata, rojo = confirmada, verde = visitada, negro = inaccesible. |
 | `/conos/cobertura` | OccupancyGrid | Piso ya mirado por la cámara. |
+| `/conos/camara` | Bool | Solo con `camara_bajo_demanda`: `True` = el detector puede escuchar la imagen. |
 | `/conos/debug` | Image | Detecciones sobre la imagen (solo si alguien se suscribe). |
 
 ## Archivos
 - `config/conos_sim.yaml`, `config/conos_real.yaml`: parámetros (lo marcado VERIFICAR se mide en el lab).
 - `../tpf_nav/config/nav_real.yaml`: `tpf_nav` para el robot real.
-- `maps/mapa_aula_v2_limpio.*`: mapa del aula real; `maps/mapa_aula_v2_zonas.yaml`: zonas prohibidas (islas de mesas con sillas) que usan `tpf_nav` y la mision.
+- Mapas del aula (se conservan los originales y los modificados): `maps/mapa_aula.*` y `maps/mapa_aula_v2.*` son
+  los que salieron de `tpf_slam` tal cual; `maps/mapa_aula_limpio.*` y `maps/mapa_aula_v2_limpio.*` son los
+  modificados después (recortado lo de afuera del aula, ver `docs/notas_lab.md`, paso 4).
+- `maps/mapa_aula_v2_limpio.*`: mapa del aula real que usan los launch; `maps/mapa_aula_v2_zonas.yaml`: zonas prohibidas (islas de mesas con sillas) que usan `tpf_nav` y la mision.
 - `escenarios/*.yaml`: conos y paredes de prueba. `maps/mapa_cafe_huecos.*` es `mapa_cafe` con las paredes del escenario dibujadas (`tools/mapa_escenario.py`).
 - `test/`: `python3 test/test_vision.py` (imágenes sintéticas: rojo a varias distancias, sombra, naranja, azul, rojo en la pared, ruido, objetos rojos no cónicos) y `test/probar_detector_ros.py` (el nodo dentro de ROS) y `python3 test/test_mision_core.py` (rastreo, línea de vista por el hueco, aproximación rodeando, exploración completa).

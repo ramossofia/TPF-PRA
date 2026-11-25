@@ -14,6 +14,18 @@ Salidas:
   /goal_pose              objetivos para tpf_nav (unico duenio de /cmd_vel)
   /conos/objetivo         coordenada estimada del cono que se esta buscando
   /conos/estado_mision, /conos/marcadores, /conos/cobertura, /conos/llegada
+  /conos/camara           Bool (solo con camara_bajo_demanda): True = el
+                          detector puede escuchar la imagen. Se pide solo en
+                          las pausas de MIRANDO con el robot quieto, porque en
+                          el real la imagen por Wi-Fi tapa el /scan. Dentro de
+                          la pausa la camara se abre de a ventana_camara s y se
+                          cierra descanso_camara s (20/11: los primeros ~1,5 s
+                          llegan bien, despues casi nada, y cuanto mas tiempo
+                          queda abierta mas tarda en volver el /scan). La pausa
+                          dura al menos pausa_mirar y sigue hasta juntar
+                          cuadros_min_pausa cuadros (o hasta pausa_max), y
+                          mientras haya un candidato visto en esta pausa que
+                          todavia no se confirmo.
 
 Maquina de estados:
   INICIANDO -> MIRANDO (giro inicial) -> EXPLORANDO -> YENDO_A_PUNTO -> MIRANDO
@@ -31,7 +43,7 @@ from geometry_msgs.msg import (PointStamped, PoseArray, PoseStamped,
 from nav_msgs.msg import OccupancyGrid, Odometry
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
-from std_msgs.msg import String
+from std_msgs.msg import Bool, String
 from visualization_msgs.msg import Marker, MarkerArray
 
 from tpf_nav.nav_core import Mapa, cargar_zonas, mascara_poligonos
@@ -67,8 +79,26 @@ class Mision(Node):
             "radio_seguro": 0.35, "paso_candidatos": 1.0,
             "ganancia_min_m2": 0.75, "costo_giro": 2.0,
             "sectores": 6, "pausa_mirar": 1.5, "giro_inicial": True,
+            # camara bajo demanda (robot real, ver docstring)
+            "camara_bajo_demanda": False, "camara_topic": "/conos/camara",
+            "cuadros_min_pausa": 4, "pausa_max": 15.0,
+            "ventana_camara": 2.0, "descanso_camara": 3.0,
             # aproximacion
             "standoff": 0.55, "pausa_en_cono": 3.0,
+            # al llegar, si quedo a mas de standoff + esto del cono (la estimacion
+            # se refino en el camino) se hace una aproximacion corta mas
+            "margen_reaproximacion": 0.2,
+            # >0: se da por llegado al estar a menos de esto del cono aunque
+            # tpf_nav no diga OBJETIVO_ALCANZADO (en el real el LIDAR ve el cono
+            # como obstaculo no mapeado y tpf_nav se queda EVADIENDO al lado)
+            "llegada_cerca": 0.0,
+            # Si tpf_nav se traba (RECUPERANDO / INALCANZABLE) ya cerca del cono
+            # (la base del cono o un error de la estimacion no lo deja entrar),
+            # se da por llegado a menos de esta distancia. 0 = desactivado.
+            "llegada_atasco": 0.0,
+            # s quieto tras inicializar la localizacion antes de arrancar (que
+            # el filtro de particulas converja; si no, el primer tramo va a tirones)
+            "espera_inicial": 0.0,
             "buscar_todos": True, "tiempo_max": 1200.0,
             "log_path": "",
             # YAML de zonas prohibidas (el mismo que usa tpf_nav); "" = ninguna
@@ -95,14 +125,18 @@ class Mision(Node):
         self.vp = None
         self.sectores = []
         self.t_pausa = None
+        self.t_listo = None             # cuando tpf_nav quedo LISTO (espera_inicial)
         self.cono = None
         self.cono_plan = None
         self.intentos = []
         self.reaproximaciones = 0
         self.t_init_pub = -10.0
         self.t_reval = 0.0
+        self.camara = None              # ultimo valor publicado en camara_topic
+        self.cuadros_pausa = 0
+        self.ids_pausa = set()
         self.stats = {"cuadros": 0, "cuadros_girando": 0, "obs": 0,
-                      "obs_en_pared": 0, "llegadas": []}
+                      "obs_en_pared": 0, "llegadas": [], "pausas": []}
         self.log = open(self.p["log_path"], "a") if self.p["log_path"] else None
 
         qmap = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
@@ -119,6 +153,10 @@ class Mision(Node):
         self.est_pub = self.create_publisher(String, "/conos/estado_mision", 10)
         self.mk_pub = self.create_publisher(MarkerArray, "/conos/marcadores", 10)
         self.cob_pub = self.create_publisher(OccupancyGrid, "/conos/cobertura", qmap)
+        self.cam_pub = None
+        if self.p["camara_bajo_demanda"]:
+            self.cam_pub = self.create_publisher(Bool, self.p["camara_topic"], qmap)
+            self.poner_camara(False)
         self.create_timer(0.2, self.paso)
         self.create_timer(1.0, self.publicar_visual)
 
@@ -141,6 +179,14 @@ class Mision(Node):
         m = String()
         m.data = self.estado
         self.est_pub.publish(m)
+
+    def poner_camara(self, abierta):
+        if self.cam_pub is None or abierta == self.camara:
+            return
+        self.camara = abierta
+        m = Bool()
+        m.data = abierta
+        self.cam_pub.publish(m)
 
     def enviar_goal(self, x, y, yaw):
         msg = PoseStamped()
@@ -249,6 +295,8 @@ class Mision(Node):
         if self.vel_angular_en(t) > float(self.p["max_w_obs"]):
             self.stats["cuadros_girando"] += 1     # imagen movida: no se usa
             return
+        if self.estado == "MIRANDO" and self.goal is None:
+            self.cuadros_pausa += 1
         cam = componer(pose, (self.p["cam_x"], self.p["cam_y"], self.p["cam_yaw"]))
         vistas = set()
         for ps in msg.poses:
@@ -265,6 +313,8 @@ class Mision(Node):
                 continue
             h = self.rast.agregar(t, x, y, sigma, math.hypot(bx, by))
             vistas.add(h.id)
+            if self.estado == "MIRANDO" and self.goal is None:
+                self.ids_pausa.add(h.id)
             if h.estado == "confirmado" and h.n == self.rast.min_obs:
                 self.get_logger().info(f"Cono rojo confirmado #{h.id} en ({h.x:.2f}, {h.y:.2f})")
                 self.evento("confirmado", id=h.id, x=round(h.x, 3), y=round(h.y, 3), n=h.n)
@@ -275,6 +325,14 @@ class Mision(Node):
 
     # ------------------------------------------------------------ maquina
     def paso(self):
+        try:
+            self.paso_maquina()
+        finally:
+            # Camara abierta solo con el robot quieto en una pausa de mirar.
+            self.poner_camara(self.estado == "MIRANDO" and self.goal is None
+                              and self.en_ventana())
+
+    def paso_maquina(self):
         if self.exp is None:
             return
         pose = self.pose_actual()
@@ -282,7 +340,15 @@ class Mision(Node):
             pi = list(self.p["pose_inicial"])
             if self.nav_estado == "ESPERANDO_POSE" and len(pi) == 3 and self.ahora() - self.t_init_pub > 3.0:
                 self.publicar_pose_inicial(pi)
-            if pose is not None and self.nav_estado in ("LISTO",) + FINALES:
+            listo = pose is not None and self.nav_estado in ("LISTO",) + FINALES
+            if not listo:
+                self.t_listo = None
+            elif self.t_listo is None:
+                self.t_listo = self.ahora()
+                if float(self.p["espera_inicial"]) > 0.0:
+                    self.get_logger().info(
+                        f"Localizacion lista; se espera {float(self.p['espera_inicial']):.0f} s quieto antes de arrancar")
+            if listo and self.ahora() - self.t_listo >= float(self.p["espera_inicial"]):
                 self.t_inicio = self.ahora()
                 self.evento("inicio", x=pose[0], y=pose[1])
                 if self.p["giro_inicial"]:
@@ -353,17 +419,17 @@ class Mision(Node):
     def empezar_a_mirar(self, pose):
         self.sectores = self.exp.sectores_a_mirar(
             pose[0], pose[1], pose[2], float(self.p["fov_h"]), int(self.p["sectores"]))
-        self.t_pausa = self.ahora()     # primero mirar sin girar
         self.goal = None
+        self.iniciar_pausa()            # primero mirar sin girar
         self.cambiar("MIRANDO", f"{len(self.sectores)} sectores con algo por ver")
 
     def paso_mirar(self, pose, res):
         if self.goal is not None:           # girando hacia un sector
             if res in FINALES:
                 self.goal = None
-                self.t_pausa = self.ahora()
+                self.iniciar_pausa()
             return
-        if self.ahora() - self.t_pausa < float(self.p["pausa_mirar"]):
+        if not self.pausa_terminada():
             return
         umbral = 0.3 / self.mapa.resolucion ** 2
         while self.sectores:
@@ -372,6 +438,37 @@ class Mision(Node):
                 self.enviar_goal(pose[0], pose[1], yaw)
                 return
         self.cambiar("EXPLORANDO", "fin del barrido")
+
+    def iniciar_pausa(self):
+        self.t_pausa = self.ahora()
+        self.cuadros_pausa = 0
+        self.ids_pausa = set()
+
+    def en_ventana(self):
+        """Dentro de una pausa: True en los tramos con la camara abierta."""
+        if self.t_pausa is None:
+            return False
+        abierta = float(self.p["ventana_camara"])
+        ciclo = abierta + float(self.p["descanso_camara"])
+        return (self.ahora() - self.t_pausa) % ciclo < abierta
+
+    def pausa_terminada(self):
+        dt = self.ahora() - self.t_pausa
+        if dt < float(self.p["pausa_mirar"]):
+            return False
+        if not self.p["camara_bajo_demanda"]:
+            return True
+        candidato = any(h.estado == "candidato" and h.id in self.ids_pausa
+                        for h in self.rast.hipotesis)
+        faltan = self.cuadros_pausa < int(self.p["cuadros_min_pausa"])
+        if (faltan or candidato) and dt < float(self.p["pausa_max"]):
+            return False
+        self.stats["pausas"].append(self.cuadros_pausa)
+        self.evento("pausa", duracion=round(dt, 1), cuadros=self.cuadros_pausa,
+                    candidato_sin_confirmar=candidato)
+        if self.cuadros_pausa == 0:
+            self.get_logger().warn(f"Pausa de mirar de {dt:.0f} s sin ningun cuadro de camara")
+        return True
 
     def elegir_punto(self, pose):
         vp = self.exp.siguiente_punto(pose[0], pose[1])
@@ -427,9 +524,21 @@ class Mision(Node):
 
     def paso_cono(self, pose, res):
         h = self.cono
+        d = math.hypot(h.x - pose[0], h.y - pose[1])
+        cerca = float(self.p["llegada_cerca"])
+        if res != "OBJETIVO_ALCANZADO" and cerca > 0.0 and d <= cerca:
+            # Frenar a tpf_nav: objetivo en la pose actual (se da por alcanzado ahi mismo).
+            self.enviar_goal(pose[0], pose[1], pose[2])
+            self.llegar(h, pose, d, f"a {d:.2f} m del cono (llegada_cerca); tpf_nav en {self.nav_estado}")
+            return
+        atasco = float(self.p["llegada_atasco"])
+        if atasco > 0.0 and d <= atasco and (
+                self.nav_estado == "RECUPERANDO" or res == "OBJETIVO_INALCANZABLE"):
+            self.enviar_goal(pose[0], pose[1], pose[2])
+            self.llegar(h, pose, d, f"a {d:.2f} m del cono (llegada_atasco); tpf_nav en {self.nav_estado}")
+            return
         if res == "OBJETIVO_ALCANZADO":
-            d = math.hypot(h.x - pose[0], h.y - pose[1])
-            if d > float(self.p["standoff"]) + 0.2 and self.reaproximaciones < 2:
+            if d > float(self.p["standoff"]) + float(self.p["margen_reaproximacion"]) and self.reaproximaciones < 2:
                 # La estimacion del cono se refino durante la aproximacion y el
                 # punto alcanzado quedo lejos: una aproximacion corta mas.
                 pts = self.exp.puntos_de_aproximacion(
@@ -443,17 +552,7 @@ class Mision(Node):
                     self.evento("reaproximacion", id=h.id, dist=round(d, 3),
                                 cono=[round(h.x, 3), round(h.y, 3)])
                     return
-            h.estado = "visitado"
-            self.stats["llegadas"].append([h.id, round(h.x, 2), round(h.y, 2)])
-            self.evento("llegada", id=h.id, cono=[round(h.x, 3), round(h.y, 3)],
-                        pose=[round(v, 3) for v in pose], dist_estimada=round(d, 3))
-            m = PointStamped()
-            m.header.frame_id = "map"
-            m.header.stamp = self.get_clock().now().to_msg()
-            m.point.x, m.point.y = h.x, h.y
-            self.lleg_pub.publish(m)
-            self.goal = None
-            self.cambiar("EN_CONO", f"llegue al cono #{h.id} (a {d:.2f} m segun la estimacion)")
+            self.llegar(h, pose, d, "tpf_nav: OBJETIVO_ALCANZADO")
             return
         if res == "OBJETIVO_INALCANZABLE":
             if self.intentos:
@@ -475,6 +574,19 @@ class Mision(Node):
                 self.enviar_goal(*pts[0])
                 self.publicar_objetivo(h)
                 self.evento("cono_actualizado", id=h.id, x=round(h.x, 3), y=round(h.y, 3))
+
+    def llegar(self, h, pose, d, motivo):
+        h.estado = "visitado"
+        self.stats["llegadas"].append([h.id, round(h.x, 2), round(h.y, 2)])
+        self.evento("llegada", id=h.id, cono=[round(h.x, 3), round(h.y, 3)],
+                    pose=[round(v, 3) for v in pose], dist_estimada=round(d, 3), motivo=motivo)
+        m = PointStamped()
+        m.header.frame_id = "map"
+        m.header.stamp = self.get_clock().now().to_msg()
+        m.point.x, m.point.y = h.x, h.y
+        self.lleg_pub.publish(m)
+        self.goal = None
+        self.cambiar("EN_CONO", f"llegue al cono #{h.id} (a {d:.2f} m segun la estimacion; {motivo})")
 
     def publicar_objetivo(self, h):
         m = PointStamped()
