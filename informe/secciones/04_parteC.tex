@@ -64,9 +64,9 @@ actual y no se ven pierden puntos y se borran.
 \emph{next-best-view} sobre la cobertura de la cámara: lleva una grilla del piso que la cámara ya miró
 y puntúa cada candidato (una grilla de puntos libres y alcanzables cada 0,8~m) como
 \[
-\text{ganancia} = \frac{\text{m}^2 \text{ sin mirar visibles desde ahí}}{\text{distancia por camino} + \text{costo de giro}}.
+\text{ganancia} = \frac{\text{m}^2 \text{ visibles sin mirar}}{\text{camino} + \text{costo de giro}},
 \]
-En el punto elegido el robot gira solo hacia los sectores que todavía tienen algo sin ver, con una
+donde el camino es la distancia por el mapa hasta el candidato. En el punto elegido el robot gira solo hacia los sectores que todavía tienen algo sin ver, con una
 pausa en cada uno para que lleguen imágenes. La exploración termina cuando no queda piso sin mirar
 alcanzable (pregunta~3).
 

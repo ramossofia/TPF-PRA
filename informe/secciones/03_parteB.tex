@@ -78,7 +78,7 @@ progreso), \topico{OBJ.\_ALCANZADO} \\
 \topico{RECUPERANDO} & \topico{PLANIFICANDO}; \topico{OBJ.\_INALCANZABLE} tras 3 recuperaciones \\
 \topico{OBJ.\_ALCANZADO} & \topico{PLANIFICANDO} con un objetivo nuevo \\
 \topico{OBJ.\_INALCANZABLE} & \topico{PLANIFICANDO} con un objetivo nuevo \\
-\topico{LOCALIZACION\_PERDIDA} & \topico{PLANIFICANDO} (o \topico{LISTO} sin objetivo) si la
+\topico{LOCALIZACION\_\allowbreak PERDIDA} & \topico{PLANIFICANDO} (o \topico{LISTO} sin objetivo) si la
 incertidumbre baja a 0,6 veces el umbral, o con \topico{/initialpose} \\
 \bottomrule
 \end{tabular}
@@ -251,6 +251,7 @@ Generamos variantes de \topico{mapa\_cafe} con un error controlado cada una
 \begin{table}[t]
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lrrrr}
 \toprule
 Mapa & Prec. [\%] & Recall [\%] & Llegó & RMSE [m] \\
@@ -265,7 +266,7 @@ celda de 20~cm & 88,3 & 93,8 & 2/2 & 0,04 \\
 otro mapa (\topico{my\_map}) & 97,4 & 83,6 & 2/2 & 0,11 \\
 mapa sin zona sur & 100 & 43,1 & 2/2* & \textbf{2,04} \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Calidad del mapa contra la geometría del mundo y su efecto en la navegación.
 * El segundo objetivo se ``alcanzó'' a 4,16~m del real.}
 \label{tab:mapasB}
