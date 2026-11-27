@@ -315,9 +315,16 @@ diferencias que vimos fueron alrededor del filtro, no en él: (i) el \topico{/sc
 de hasta 28~s cuando la imagen de la cámara viajaba por Wi-Fi; sin scans el filtro solo predice con
 la odometría, así que agregamos un freno si no llega un scan en 0,6~s. (ii) Había gente moviéndose,
 que el filtro trata como lecturas aleatorias (por eso el $z_\text{rand}$ y el templado). (iii) El aula
-tiene patas de bancos en vez de paredes, y el mapa es menos nítido que el del café. \pendiente{Si se
-graba un bag en el próximo lab, comparar el desvío de la nube y la fracción de rayos que explica el
-mapa contra los de la simulación.}
+tiene patas de bancos en vez de paredes, y el mapa es menos nítido que el del café. (iv) La base
+mecanum desliza en los giros: con los bags de la misión del 20/11 medimos que, al final de cada
+corrida, la orientación de la odometría estaba corrida entre 8\grado{} y 164\grado{} respecto del filtro,
+contra una coincidencia casi exacta en los tramos rectos. Aun así, la pose que mejor explica cada
+scan quedó a 5--18~cm y 0--4\grado{} de la estimada, y la pose no saltó más de 7~cm al volver el scan
+después de un corte (Sección~\ref{sec:parteC}). Con la pose estimada, el mapa explicó el 80--90\,\% de
+los rayos junto a las paredes y el 63--70\,\% en el pasillo entre una isla de mesas y las mesas chicas, donde el LIDAR ve sobre todo patas
+sueltas: la calidad del mapa en cada zona se ve directamente en este número. En la simulación la odometría es casi
+perfecta y el filtro casi no tiene que corregir; en el real, la corrección de la orientación es su
+trabajo principal.
 
 \pregunta{12}{¿Cómo afecta la calidad del mapa utilizado por el algoritmo de localización a la
 precisión de la estimación de posición?}

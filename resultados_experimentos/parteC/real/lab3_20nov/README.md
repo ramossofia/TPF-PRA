@@ -16,3 +16,13 @@ python3 resultados_experimentos/parteC/real/resumen_real.py <carpeta_bags>   # r
 Los bags (`mision_bag_3` … `mision_bag_10`, `mision_bag_red2_4` … `_7`, sin imágenes) no están en el repo.
 La correspondencia log ↔ bag está en `CORRIDAS`, dentro del script (`mision8` ↔ `mision_bag_7`).
 Contexto de cada corrida: `tpf_conos/docs/notas_lab.md`, "Día 3".
+
+## Robustez de la localización (`filtro.json`)
+`analisis_filtro.py` lee los bags de las dos redes (`mision_bag_3` … `_10` y `mision_bag_red2_4` … `_7`, en
+`tpf_lab_20nov_v3.tar.gz`) y mide por corrida: fracción de rayos del `/scan` que explica el mapa con la
+pose del filtro, la pose cercana (±30 cm, ±12°) que más rayos explica, giro total y deriva de orientación de la odometría respecto del filtro, velocidad en
+tramos rectos (odometría contra filtro) y, en cada corte del `/scan`, cuánto se movió el robot y cuánto
+saltó la pose al volver el scan. El desvío de la nube no se grabó (`/amcl_pose` es un `PoseStamped`).
+```bash
+python3 resultados_experimentos/parteC/real/analisis_filtro.py <carpeta_bags>
+```
