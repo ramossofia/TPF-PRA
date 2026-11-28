@@ -221,9 +221,10 @@ con lo que los pesos dejan de discriminar). A los 19~s y 3~m el error real ya er
 \topico{LOCALIZACION\_PERDIDA}. La odometría sola no solo derivó, sino que dejó crecer la
 incertidumbre sin límite. Pero la odometría es necesaria para que la predicción ponga partículas
 cerca de la pose real, y cuando se le creyó de más (alphas $\times0{,}2$) el error se duplicó. La
-importancia relativa cambia con la situación. Entre scans, en giros rápidos y en zonas sin geometría
-(un pasillo largo, espacio abierto) manda la odometría. En zonas con esquinas y paredes cercanas, el
-LIDAR la corrige en pocos scans. Y si el mapa está mal, el sensor pasa a ser la fuente de error
+importancia relativa cambia con la situación. Esto no se midió caso por caso, pero por cómo funciona
+el filtro se espera que entre scans, en giros rápidos y en zonas sin geometría (un pasillo largo,
+espacio abierto) mande la odometría, y que en zonas con esquinas y paredes cercanas el LIDAR la
+corrija en pocos scans. Y si el mapa está mal, el sensor pasa a ser la fuente de error
 (pregunta~4).
 
 \pregunta{6}{¿Cómo afecta la velocidad del robot a la precisión de la localización?}
@@ -317,8 +318,8 @@ simulación. En el aula no se tenía la pose real del robot, así que no se pudo
 diferencias que se observaron estuvieron alrededor del filtro, no en él. (i) El \topico{/scan}
 llegaba con cortes de hasta 28~s cuando la imagen de la cámara viajaba por Wi-Fi. Sin scans el
 filtro solo predice con la odometría, así que se agregó un freno si no llega un scan en 0,6~s.
-(ii) Había gente moviéndose, que el filtro trata como lecturas aleatorias (por eso el
-$z_\text{rand}$ y el templado). (iii) El aula tiene patas de bancos en vez de paredes, y el mapa es
+(ii) Había gente moviéndose, que el filtro toleró gracias al $z_\text{rand}$ y al templado,
+pensados en la simulación para los objetos que no están en el mapa. (iii) El aula tiene patas de bancos en vez de paredes, y el mapa es
 menos nítido que el del café. (iv) La base mecanum desliza en los giros. Con los bags de la misión
 se midió que, al final de cada corrida, la orientación de la odometría estaba corrida
 entre 8\grado{} y 164\grado{} respecto del filtro, contra una coincidencia casi exacta en los tramos
@@ -326,9 +327,9 @@ rectos. Aun así, la pose que mejor explica cada scan quedó a 5--18~cm y 0--4\g
 la estimada, y la pose no saltó más de 7~cm al volver el scan después de un corte
 (Sección~\ref{sec:parteC}). Con la pose estimada, el mapa explicó el 80--90\,\% de los rayos junto a
 las paredes y el 63--70\,\% en el pasillo entre una isla de mesas y las mesas chicas, donde el LIDAR
-ve sobre todo patas sueltas. En este número se vio directamente la calidad del mapa en cada zona. En
-la simulación la odometría era casi perfecta y el filtro casi no tenía que corregir, mientras que en
-el robot real la corrección de la orientación fue su trabajo principal.
+ve sobre todo patas sueltas. En este número se vio directamente la calidad del mapa en cada zona. Tanto
+en la simulación como en el robot real el filtro tuvo que corregir una odometría con error, pero en el
+real ese error vino sobre todo de los giros de la base mecanum.
 
 \pregunta{12}{¿Cómo afecta la calidad del mapa utilizado por el algoritmo de localización a la
 precisión de la estimación de posición?}

@@ -75,7 +75,9 @@ todo lo que el LIDAR veía afuera del aula. Los ajustes que se hicieron se descr
 Dificultades (\ref{DIF}). El mapa que se usó para navegar (\topico{mapa\_aula\_v2\_limpio}) dejó solo el
 espacio libre conectado al interior del aula, con las paredes casi continuas y las islas de
 bancos como nubes de patas. Como del aula no se tenía un mapa real con qué comparar, su calidad se evaluó por su uso
-en la navegación de la Parte~C, que se localizó y llegó a los objetivos sobre este mapa.
+en la navegación de la Parte~C, que se localizó y llegó a los objetivos sobre este mapa. Al terminar
+el trabajo, con los rosbags de la misión en el aula, se midió además qué parte de lo que ve el LIDAR
+explica este mapa. Los resultados están en la Parte~C (Robustez de la localización).
 
 \begin{figure*}[t]
   \centering
@@ -90,8 +92,8 @@ en la navegación de la Parte~C, que se localizó y llegó a los objetivos sobre
 \subsection{Dificultades}
 \label{DIF}
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
-  \item \textbf{Mapa incompleto.} El primer mapa exportado salió de un rosbag cuya trayectoria no
-  bajaba de $y\approx-4{,}5$~m, así que faltaban el muro sur y parte del este (recall 43\,\%). Las
+  \item \textbf{Mapa del café incompleto.} En la simulación, el primer mapa del café que se exportó
+  salió de un rosbag cuya trayectoria no bajaba de $y\approx-4{,}5$~m, así que faltaban el muro sur y parte del este (recall 43\,\%). Las
   métricas contra el mapa de referencia del propio bag no lo mostraban, porque solo miran lo que el
   LIDAR llegó a ver. Se detectó al comparar contra la geometría del mundo y se rehízo el mapa en
   vivo recorriendo todo el café. En la Parte~B se ve el costo de este error (pregunta~4 de la B).
@@ -184,14 +186,16 @@ simulado llegó a volcar y el error de la odometría crece con la velocidad.
 
 \pregunta{4}{¿Qué fuentes de error tuvieron mayor impacto en la calidad del mapa: la odometría, el
 sensor o el propio algoritmo de SLAM? ¿Cómo lo determinaron?}
-El sensor. Se determinó aislando cada fuente sobre el mismo bag. Reemplazar la odometría
-por la pose real de Gazebo no mejoró nada (4,3~cm contra 3,9~cm de la base) y agregarle ruido extra
-tampoco empeoró el resultado (3,6~cm). En cambio, sumar ruido gaussiano al rango del LIDAR lo degradó
-mucho, a 6,8~cm con $\sigma=3$~cm y a 32,6~cm con $\sigma=10$~cm (precisión 69\,\%, 668 celdas falsas). La
-odometría por sí sola era mala (ATE 2,5~m), pero el scan matching la corrigió casi del todo, así que
-su error no llegó al mapa. El del sensor sí llegó, porque es justamente lo que se usa para corregir.
-El algoritmo pesó tanto como el sensor, ya que la versión estándar con el mismo sensor y la
-misma odometría dio 47,6~cm (Tabla~\ref{tab:ablacion}).
+El sensor y el algoritmo, mientras que la odometría casi no influyó. Se determinó aislando cada fuente sobre el
+mismo bag. La odometría por sí sola era mala (ATE 2,5~m), pero reemplazarla por la pose real de
+Gazebo no mejoró nada (4,3~cm contra 3,9~cm de la base) y agregarle ruido extra tampoco empeoró el
+resultado (3,6~cm): el scan matching la corrigió casi del todo, así que su error no llegó al mapa. El
+del sensor sí llegó, porque es justamente lo que se usa para corregir. Sumar ruido gaussiano al rango
+del LIDAR degradó mucho el resultado, a 6,8~cm con $\sigma=3$~cm y a 32,6~cm con $\sigma=10$~cm
+(precisión 69\,\%, 668 celdas falsas). Y el algoritmo decide si ese efecto de la odometría se corrige
+o no: con el mismo sensor y la misma odometría, la versión estándar, sin scan matching, dio 47,6~cm
+(Tabla~\ref{tab:ablacion}). Es decir, con el algoritmo mejorado la fuente de error que queda es el
+sensor, y con el estándar el error lo domina la odometría que el algoritmo no logra corregir.
 
 \pregunta{5}{¿Qué ocurre si el robot vuelve a pasar por una zona que ya había recorrido? ¿El
 algoritmo logra corregir errores acumulados? ¿Corrige solo valores locales o también lejanos?}
@@ -252,7 +256,7 @@ El filtro no depende de las ruedas. Solo necesita una predicción de movimiento 
   \item El modelo de movimiento. La odometría de patas desliza y tiene un ruido distinto, así que
   habría que reemplazar o reajustar los alphas (conviene fusionarla con la IMU o con odometría
   visual).
-  \item El scan. El cuerpo cabecea y rola al caminar, y un LIDAR 2D inclinado mide el piso o pasa
+  \item El scan. El cuerpo se balancea hacia adelante y hacia los costados al caminar, y un LIDAR 2D inclinado mide el piso o pasa
   por arriba de los obstáculos. Habría que compensar la actitud con la IMU (proyectar los rayos al
   plano horizontal) o descartar los scans muy inclinados.
   \item El mapa. Un cuadrúpedo puede subir escalones y pasar por arriba de cosas bajas, y una grilla

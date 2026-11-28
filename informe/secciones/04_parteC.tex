@@ -156,8 +156,8 @@ Cortes de \topico{/scan} $>$2~s & 2--9 (máx.\ 29~s) & 0 \\
 Distancia final al cono (m) & 0,53--0,68 & 0,45--0,69 \\
 \bottomrule
 \end{tabular}
-\caption{Misión en el robot real. Mismo código con las dos redes, con la cámara bajo demanda en la
-red del laboratorio por el ancho de banda. Sin la cámara, el \topico{/scan} llega a 7,4--7,6~Hz. La distancia
+\caption{Misión en el robot real. Mismo código base con las dos redes. En la red del laboratorio la cámara
+se abría bajo demanda por el ancho de banda, y en la otra red quedó abierta todo el tiempo. Sin la cámara, el \topico{/scan} llega a 7,4--7,6~Hz. La distancia
 final es al cono estimado. Las corridas que no arrancaron dejaron el log vacío.}
 \label{tab:real}
 \end{table}
@@ -236,7 +236,7 @@ huecos de menos de unos 50~cm, porque A* agranda cada obstáculo 0,25~m por lado
 segunda es que el cono quede a 0,8~m o más de la madera, porque la misión da el cono por alcanzado a
 menos de 0,43~m y \topico{tpf\_nav} ignora los retornos a menos de 0,35~m del cono.
 
-El plan para el aula (\topico{tpf\_conos/docs/guia\_lab\_3.md}) era poner la madera a 1,5--2,5~m del
+El plan para el aula era poner la madera a 1,5--2,5~m del
 robot, con lugar libre a los costados y el cono 0,8~m detrás de un hueco, y después (1) verificar en
 RViz que el LIDAR viera la madera como una línea continua, (2) probar la evasión sola, con un
 objetivo detrás de la madera, y (3) correr la misión hasta tres veces, con bag y video, anotando en
@@ -269,13 +269,8 @@ cortas. Así la misión llegó al cono, pero lenta, porque el \topico{/scan} sig
 desapareció sin cambiar el código.
 \end{enumerate}
 
-\paragraph{El entorno del laboratorio.} El robot estaba en un \topico{ROS\_DOMAIN\_ID} distinto del que
-dejaba la computadora del laboratorio por defecto, y una terminal con el dominio equivocado no veía al
-robot ni daba ningún error. Se terminó fijando el dominio con un script (\topico{entorno\_lab.sh}) en
-cada terminal. Los tópicos del robot a veces desaparecían y había que reiniciarlo (posiblemente por
-la batería). El repositorio era privado y desde esa computadora no se podía clonar ni subir, así que
-el código se llevaba en un git bundle y los resultados y los bags comprimidos se traían por
-mail, y los cambios hechos en el laboratorio tenían que integrarse después a mano.
+Además, durante los días de laboratorio los tópicos del robot a veces desaparecían y había que
+reiniciarlo. No se llegó a saber por qué.
 
 \subsection{Preguntas}
 
@@ -343,7 +338,8 @@ saturarlo, se llevaba puesto también el \topico{/scan}. Se determinó cambiando
 tiempo llegaban 0,3 cuadros/s y el \topico{/scan} no llegaba. Al cerrarlo, volvía a 7,6~Hz. Con la
 cámara abierta 1,6~s llegaron 8 cuadros sin afectar el scan. Abierta 30~s, llegaron 4 y el scan tardó
 26~s en volver.
-\item Cambiando solo la red. Con el mismo código, en otra red el
+\item Cambiando la red. Con el mismo código base y algunos cambios que esa red permitía (la cámara
+abierta todo el tiempo y, después de la primera corrida, un ajuste en la llegada al cono), en otra red el
 \topico{/scan} se mantuvo a 7,5~Hz con la cámara abierta todo el tiempo, y la mediana hasta el primer
 cono bajó de 190~s a 46~s (Tabla~\ref{tab:real}).
 \end{itemize}

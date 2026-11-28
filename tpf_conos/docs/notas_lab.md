@@ -161,7 +161,7 @@ Cambios del día (venían sin commitear en `~/ws_tpf2`, ahora en el repo): cáma
 al cono con `llegada_cerca` / `llegada_atasco`, `tpf_nav` ignora el cono objetivo como obstáculo,
 `standoff` 0.40, `espera_inicial` 5 s. Logs, tabla por corrida y trayectorias en
 [`resultados_experimentos/parteC/real/lab3_20nov/`](../../resultados_experimentos/parteC/real/lab3_20nov/)
-(`resumen.md`, generado con `resumen_real.py`). Los bags (sin imágenes, 3–31 MB cada uno) no están en el repo.
+(`resumen.md`, generado con `resumen_real.py`). Los bags (sin imágenes, 3–31 MB cada uno) no están en el repo: están en [Drive](https://drive.google.com/drive/folders/1WjSl8MsUh36K7LK7ZLw6sQLlCBld7vE0?usp=drive_link) (carpeta `bags_mision20nov`, archivo `tpf_lab_20nov_v3.tar.gz` con los bags de las dos redes y los 17 logs).
 
 ## Conos en el aula
 Según el experimento hubo **1 o 2 conos rojos**, y siempre **entre 3 y 5 conos azules** como distractores.
@@ -207,4 +207,4 @@ todos (`buscar_todos:=true`). No se anotó cuántos rojos hubo en cada corrida.
 - **Pregunta 1:** con 3–5 conos azules de distractores, la misión **siempre fue a un cono rojo**: ninguna
   llegada a un azul (visto en el lab; los logs no guardan el color). Con pocos cuadros, el criterio de 3
   observaciones en ≥0,8 s obliga a pausas más largas.
-- Falta: link al video y, si se quiere, subir los bags a Drive (`mision_bag_*`).
+- Bags del 20/11 en [Drive](https://drive.google.com/drive/folders/1WjSl8MsUh36K7LK7ZLw6sQLlCBld7vE0?usp=drive_link). Videos: ver el link en el informe (Parte C) y en el README.

@@ -13,7 +13,8 @@ Regenerar (desde la raíz del repo; sin ROS, necesita numpy, matplotlib, pyyaml 
 python3 resultados_experimentos/parteC/real/resumen_real.py              # solo logs (+ bags_resumen.json)
 python3 resultados_experimentos/parteC/real/resumen_real.py <carpeta_bags>   # relee los bags
 ```
-Los bags (`mision_bag_3` … `mision_bag_10`, `mision_bag_red2_4` … `_7`, sin imágenes) no están en el repo.
+Los bags (`mision_bag_3` … `mision_bag_10`, `mision_bag_red2_4` … `_7`, sin imágenes) no están en el repo:
+están en [Drive](https://drive.google.com/drive/folders/1WjSl8MsUh36K7LK7ZLw6sQLlCBld7vE0?usp=drive_link), dentro de `tpf_lab_20nov_v3.tar.gz` (extraer y pasar la carpeta a los scripts).
 La correspondencia log ↔ bag está en `CORRIDAS`, dentro del script (`mision8` ↔ `mision_bag_7`).
 Contexto de cada corrida: `tpf_conos/docs/notas_lab.md`, "Día 3".
 

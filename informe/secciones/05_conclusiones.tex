@@ -21,8 +21,8 @@ rayos que explica el mapa con la pose estimada y si hay otra pose cercana que lo
 mejor.
 
 \paragraph{Qué limitó en el robot real.} No fueron los algoritmos de estimación sino lo que los
-rodea, sobre todo el ancho de banda. Cambiando solo la red, la misma misión pasó de tardar 190~s a
-46~s hasta el primer cono. Después vinieron la llegada al cono, que para la evasión es un obstáculo
+rodea, sobre todo el ancho de banda. Al cambiar de red, la misma misión (con el mismo código base y la cámara abierta todo el
+tiempo) pasó de tardar 190~s a 46~s hasta el primer cono. Después vinieron la llegada al cono, que para la evasión es un obstáculo
 más, y lo que en la simulación no existe: tópicos que desaparecen, gente que se mueve y un mapa
 girado respecto de la grilla del planificador.
 
@@ -34,7 +34,12 @@ un objeto no mapeado del tamaño de un cono, el robot se detendría, giraría ha
 cámara unos segundos para confirmar el color. Así la cámara viajaría muy poco por el Wi-Fi, la misión
 no dependería de tener una red aparte y no haría falta barrer el aula girando, que es donde más
 desliza la base. Además, se integraría desde el diseño el cono objetivo con la evasión, en lugar de
-agregar reglas de llegada después. También se mediría con cinta la posición de los conos para tener
+agregar reglas de llegada después. También se cambiaría la memoria de los obstáculos que no están en el mapa.
+En \topico{tpf\_nav} cada uno se olvidaba a los 6~s de haberse visto por última vez, así que, si
+dejaba de verse un momento (por ejemplo, tapado por una persona), el planificador volvía a mandar al
+robot por ese lugar. Se lo mantendría como ocupado hasta que el LIDAR muestre que está libre, es decir,
+hasta que un rayo pase por esa celda y pegue más lejos (lo que en los mapas de costo de navegación se
+llama borrado por trazado de rayos, o \emph{raytrace clearing}). También se mediría con cinta la posición de los conos para tener
 el error real de la aproximación, se grabaría la incertidumbre del filtro, se vigilaría en línea la
 fracción de rayos que explica el mapa, para detectar cuándo el filtro está seguro y equivocado, y se
 planificaría con más direcciones (o en un marco alineado con el aula) en lugar de suavizar la ruta

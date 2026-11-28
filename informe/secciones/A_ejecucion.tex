@@ -3,8 +3,7 @@
 \label{sec:ejecucion}
 
 Los paquetes van en un workspace de ROS~2 Humble y se compilan con
-\topico{colcon build -{}-symlink-install}. La guía paso a paso para el robot real está en
-\topico{tpf\_conos/docs/guia\_lab\_2.md}.
+\topico{colcon build -{}-symlink-install}.
 
 \begin{footnotesize}
 \begin{verbatim}
@@ -24,10 +23,15 @@ ros2 launch tpf_conos mision_sim.launch.py \
      escenario:=huecos
 # Parte C, robot real: mapear el aula
 ros2 launch tpf_slam slam_real.launch.py
-# Parte C, robot real: mision (incluye tpf_nav,
-# detector y mision, con mapa y zonas por defecto)
+# Parte C, robot real: mision con la red del lab
+# (incluye tpf_nav, detector y mision, con mapa y
+# zonas por defecto y camara bajo demanda)
 ros2 launch tpf_conos mision_real.launch.py \
      log:=$HOME/mision1.jsonl
+# Parte C, robot real con la otra red (camara
+# siempre abierta y buscando todos los conos)
+ros2 launch tpf_conos mision_real.launch.py \
+     camara_bajo_demanda:=false buscar_todos:=true
 \end{verbatim}
 \end{footnotesize}
 
