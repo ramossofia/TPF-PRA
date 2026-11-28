@@ -31,8 +31,8 @@ ros2 launch tpf_conos mision_real.launch.py \
 \end{verbatim}
 \end{footnotesize}
 
-En RViz, la Parte~B necesita \emph{2D Pose Estimate} y después \emph{2D Goal Pose}. En la
-misión real alcanza con \emph{2D Pose Estimate} y la misión arranca sola. \topico{slam\_real} y
+En RViz, la Parte~B necesita 2D Pose Estimate y después 2D Goal Pose. En la
+misión real alcanza con 2D Pose Estimate y la misión arranca sola. \topico{slam\_real} y
 \topico{mision\_real} no se corren juntos (los dos publican \topico{/map}). Para navegar sin
 buscar conos está \topico{tpf\_conos/nav\_real.launch.py}. Con un mapa distinto del aula v2 hay que
 pasar \topico{zonas:=""}, porque las zonas prohibidas son de ese mapa.

@@ -12,11 +12,11 @@ equivocarse más de 100\grado{} en la orientación. La misión completa encontr�
 el aula sin confundirse con los distractores.
 
 \paragraph{Qué se aprendió midiendo.} La calidad de un mapa para navegar depende sobre todo de que
-esté \emph{completo}. Una pared faltante produjo errores de metros y dejó al filtro seguro y
-equivocado, mientras que bajar la resolución a 20~cm casi no cambió nada. Las métricas que no miran
-la verdad de terreno pueden engañar. El primer mapa del café parecía bueno contra el mapa de
+esté completo. Una pared faltante produjo errores de metros y dejó al filtro seguro y
+equivocado, mientras que bajar la resolución a 20~cm casi no cambió nada. Las métricas que no comparan
+contra la pose o el mapa reales pueden engañar. El primer mapa del café parecía bueno contra el mapa de
 referencia del bag, y la nube de partículas parecía concentrada mientras el error era de 5~m. Cuando
-no hay verdad de terreno, como en el aula, igual se puede medir algo útil, como la fracción de los
+no se tiene la pose real, como en el aula, igual se puede medir algo útil, como la fracción de los
 rayos que explica el mapa con la pose estimada y si hay otra pose cercana que los explique mucho
 mejor.
 
@@ -26,7 +26,7 @@ rodea, sobre todo el ancho de banda. Cambiando solo la red, la misma misión pas
 más, y lo que en la simulación no existe: tópicos que desaparecen, gente que se mueve y un mapa
 girado respecto de la grilla del planificador.
 
-\paragraph{Qué se haría distinto.} \emph{Que el LIDAR decida cuándo mirar.} El LIDAR manda mensajes
+\paragraph{Qué se haría distinto.} Que el LIDAR decida cuándo mirar. El LIDAR manda mensajes
 chicos, ve 360\grado{} y ya sabe dónde hay algo nuevo, porque \topico{tpf\_nav} separa en cada scan
 los retornos que el mapa no explica, y un cono de 28~cm aparece ahí (en \topico{mision8} era
 justamente lo que no lo dejaba llegar). La exploración se haría con el LIDAR, y solo cuando apareciera

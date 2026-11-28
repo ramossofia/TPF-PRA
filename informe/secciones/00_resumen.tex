@@ -1,10 +1,10 @@
 \begin{abstract}
 Se implementó el sistema completo de un robot móvil autónomo sobre el ROSMASTER X3, en Gazebo y en
 el robot real. Para el mapeo se usó un FastSLAM propio con grilla de ocupación y propuesta mejorada
-por scan matching, que bajó el error de trayectoria de 47,6~cm (versión vainilla) a 3,9~cm y produjo
-un mapa del café sin celdas fantasma y con 100\,\% de precisión contra la geometría del mundo. Sobre
-ese mapa, la navegación combinó localización Monte Carlo, A* con inflado y costo por cercanía a
-paredes, pure pursuit y una máquina de estados con evasión de obstáculos no mapeados, y en la
+por scan matching, que bajó el error de trayectoria de 47,6~cm a 3,9~cm y produjo
+un mapa del café sin paredes falsas (100\,\% de precisión contra la geometría del mundo). Sobre
+ese mapa, la navegación combinó localización Monte Carlo, A* con los obstáculos agrandados según el tamaño del
+robot y costo por cercanía a paredes, pure pursuit y una máquina de estados con evasión de obstáculos no mapeados, y en la
 simulación cumplió todos los requisitos de la consigna con un error de localización de unos 3~cm.
 Para la búsqueda de conos rojos se agregó un detector por color y forma con confirmación temporal y
 una exploración por cobertura de la cámara que, al ver un cono por un hueco, rodeaba la pared. En el
