@@ -151,9 +151,17 @@ umbral remuestreo (0,5) & 0,1 / 0,9 & 4,9 / 3,9 & 93,3 / 94,4 \\
 \end{table}
 
 \pregunta{2}{¿Tuvieron que hacer un proceso de tuneo de parámetros?}
-Sí, en dos etapas. Primero, durante el desarrollo, elegimos los valores iniciales a mano como un
-punto de partida razonable (los alphas del modelo de movimiento son los del TP parcial) y los fuimos
-corrigiendo según lo que fallaba al probar el SLAM en la simulación. Después hicimos
+Sí, en dos etapas. La configuración base salió del desarrollo. Lo que ya
+teníamos medido lo reutilizamos: los alphas del modelo de movimiento mecanum, la probabilidad de
+lectura aleatoria ($z_\text{rand}=0{,}1$) y el umbral de remuestreo (0,5) son los valores que habíamos
+elegido al ajustar el filtro de partículas del TP parcial sobre el mismo tipo de datos. La
+actualización solo cuando el robot se mueve la tomamos de GMapping. El resto (\topico{sigma\_hit},
+el templado, la ventana de matching, los log-odds) lo elegimos a mano y lo fuimos corrigiendo según
+lo que fallaba. Primero lo probamos en un laberinto sintético sin ROS con odometría que deriva, donde
+el SLAM terminó a 4~cm de la pose real contra 78~cm de la odometría. Después lo probamos en la
+simulación, mirando en RViz el camino estimado contra el real. Las modificaciones al filtro vainilla
+salieron de esa etapa, y la ablación de la Tabla~\ref{tab:ablacion} confirma después cuánto aporta
+cada una. Después hicimos
 el barrido sistemático de la pregunta~1 con un criterio explícito: ATE contra la verdad, precisión y \emph{recall} del mapa y celdas fantasma,
 y como restricción, que el costo entre en tiempo real. El barrido mostró que la configuración final
 no es el óptimo, porque \topico{sigma\_hit} de 0,03--0,05 da 1,9--2,4~cm contra 3,9~cm. Un rango de 12~m
