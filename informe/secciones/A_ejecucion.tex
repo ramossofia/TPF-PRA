@@ -16,7 +16,7 @@ ros2 run nav2_map_server map_saver_cli \
      -f mapa_cafe --free 0.196 --ros-args \
      -p map_subscribe_transient_local:=true
 # Parte B: navegacion en la simulacion
-# (cerrar antes tpf_slam; ruta absoluta al mapa)
+# (cerrar antes tpf_slam, ruta absoluta al mapa)
 ros2 launch tpf_nav nav_sim.launch.py \
      map:=/ruta/a/tpf_slam/maps/mapa_cafe.yaml
 # Parte C: simulacion con detector simulado
@@ -25,14 +25,14 @@ ros2 launch tpf_conos mision_sim.launch.py \
 # Parte C, robot real: mapear el aula
 ros2 launch tpf_slam slam_real.launch.py
 # Parte C, robot real: mision (incluye tpf_nav,
-# detector y mision; mapa y zonas por defecto)
+# detector y mision, con mapa y zonas por defecto)
 ros2 launch tpf_conos mision_real.launch.py \
      log:=$HOME/mision1.jsonl
 \end{verbatim}
 \end{footnotesize}
 
-En RViz, la Parte~B necesita \emph{2D Pose Estimate} y después \emph{2D Goal Pose}; en la
+En RViz, la Parte~B necesita \emph{2D Pose Estimate} y después \emph{2D Goal Pose}. En la
 misión real alcanza con \emph{2D Pose Estimate} y la misión arranca sola. \topico{slam\_real} y
-\topico{mision\_real} no se corren juntos (los dos publican \topico{/map}); para navegar sin
+\topico{mision\_real} no se corren juntos (los dos publican \topico{/map}). Para navegar sin
 buscar conos está \topico{tpf\_conos/nav\_real.launch.py}. Con un mapa distinto del aula v2 hay que
 pasar \topico{zonas:=""}, porque las zonas prohibidas son de ese mapa.

@@ -10,14 +10,14 @@ automáticas) del nodo (\topico{nav\_node.py}), que adapta los mensajes, publica
 \topico{map}$\rightarrow$\topico{odom} y corre la máquina de estados a 10~Hz.
 
 \subsection{Localización}
-Usamos un filtro de partículas (localización Monte Carlo, MCL) sobre el mapa de la Parte~A, con
-modelo de medición de \emph{likelihood field} \citep{thrun2005probabilistic}. Lo elegimos porque ya
-lo habíamos implementado y medido en el TP parcial, porque usa el mismo mapa de ocupación y el mismo
+Se usó un filtro de partículas (localización Monte Carlo, MCL) sobre el mapa de la Parte~A, con
+modelo de medición de \emph{likelihood field} \citep{thrun2005probabilistic}. Se eligió porque ya
+se había implementado y medido en el TP parcial, porque usa el mismo mapa de ocupación y el mismo
 LIDAR que el SLAM, sin landmarks, y porque representa bien la incertidumbre no gaussiana del
-comienzo, cuando la pose de \emph{2D Pose Estimate} es aproximada. Con 400 partículas cuesta 1,8~ms
+comienzo, cuando la pose de \emph{2D Pose Estimate} es aproximada. Con 400 partículas costaba 1,8~ms
 por actualización, así que no hacía falta un EKF por cómputo.
 
-Modificaciones respecto del filtro vainilla:
+Las modificaciones respecto del filtro vainilla fueron las siguientes:
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
   \item \textbf{Inicialización acotada.} Las partículas se siembran alrededor de
   \topico{/initialpose} con su covarianza, pero el desvío se limita a 0,35~m y 0,30~rad. La
@@ -26,25 +26,25 @@ Modificaciones respecto del filtro vainilla:
   \item \textbf{Templado} de la verosimilitud (exponente 0,5) y mezcla con un término de lectura
   aleatoria ($z_\text{rand}=0{,}05$), para que unos pocos rayos que pegan en algo no mapeado no
   colapsen la nube.
-  \item \textbf{Corrección solo con movimiento.} Si el robot se movió menos de 3~cm y 0,03~rad no se
-  corrige; con el robot quieto, corregir con el mismo scan una y otra vez achica la nube sin
+  \item \textbf{Corrección solo con movimiento.} Si el robot se movió menos de 3~cm y 0,03~rad, no
+  se corrige. Con el robot quieto, corregir con el mismo scan una y otra vez achica la nube sin
   información nueva.
   \item \textbf{Remuestreo sistemático} solo cuando $N_\text{eff} < 0{,}55\,N$, con un 5\,\% de
   partículas reinyectadas alrededor de la estimación (siempre en celdas libres) para recuperarse de
   errores chicos.
-  \item El \emph{likelihood field} se calcula solo sobre celdas \textbf{ocupadas conocidas}; lo
-  desconocido no atrae partículas (para planificar, en cambio, lo desconocido está bloqueado).
+  \item El \emph{likelihood field} se calcula solo sobre celdas \textbf{ocupadas conocidas}, así que
+  lo desconocido no atrae partículas (para planificar, en cambio, lo desconocido está bloqueado).
   \item \textbf{Monitor de incertidumbre.} Si el desvío de la nube supera 0,8~m o 0,7~rad durante
-  2~s se declara la pérdida y el robot frena, con histéresis para salir y 5~s de gracia después de
+  2~s, se declara la pérdida y el robot frena, con histéresis para salir y 5~s de gracia después de
   cada \topico{/initialpose}.
 \end{itemize}
 
 \subsection{Planificación y seguimiento}
-\textbf{A*} \citep{hart1968astar} sobre la grilla con 8 vecinos, sin cortar esquinas. Lo ocupado y lo
-desconocido se inflan por el radio del robot más un margen (0,22 + 0,08~m en la simulación), y se
-suma un costo que crece al acercarse a las paredes (hasta 0,6~m), así que la ruta va por el medio de
-los pasillos y no rozando los obstáculos (requisito de seguridad de la consigna). Si el objetivo cae
-sobre una pared, en zona inflada o afuera del mapa, se rechaza con el motivo.
+Se usó \textbf{A*} \citep{hart1968astar} sobre la grilla con 8 vecinos, sin cortar esquinas. Lo
+ocupado y lo desconocido se inflan por el radio del robot más un margen (0,22 + 0,08~m en la
+simulación), y se suma un costo que crece al acercarse a las paredes (hasta 0,6~m), así que la ruta
+va por el medio de los pasillos y no rozando los obstáculos (requisito de seguridad de la consigna).
+Si el objetivo cae sobre una pared, en zona inflada o afuera del mapa, se rechaza con el motivo.
 El seguimiento es \textbf{pure pursuit} \citep{coulter1992purepursuit} con \emph{lookahead} de
 0,35~m. El robot apunta a un punto de la ruta a esa distancia, frena si el punto queda muy de costado
 y respeta límites de aceleración para que el movimiento sea suave. Al entrar a 0,16~m del objetivo
@@ -54,14 +54,14 @@ nuevo \topico{/goal\_pose}, en cualquier estado, descarta la ruta y replanifica.
 \subsection{Obstáculos no mapeados}
 Solo cuentan como obstáculo los retornos del LIDAR que el mapa no explica, es decir, que caen a más
 de 0,25~m de toda pared conocida (con una tolerancia que crece 5~cm por metro de rango por el error
-angular). Así las paredes mapeadas no frenan al robot aunque pase cerca. Los retornos nuevos se
+angular). Así, las paredes mapeadas no frenan al robot aunque pase cerca. Los retornos nuevos se
 guardan como obstáculos temporales inflados, con 6~s de vencimiento. Si uno de ellos corta la ruta,
 el robot pasa a \topico{EVADIENDO}, replanifica alrededor y, mientras no hay ruta, gira despacio para
 ver más. Si hay algo nuevo a menos de 0,30~m adelante, frena en seco. Si la ruta se mantiene pero
 el robot no avanza 8~cm en 8~s, pasa a \topico{RECUPERANDO} (giro en el lugar y replanificación).
 
 \subsection{Máquina de estados}
-\begin{table}[t]
+\begin{table}[H]
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}p{0.36\columnwidth}p{0.6\columnwidth}@{}}
@@ -88,76 +88,77 @@ replanifica y una \topico{/initialpose} nueva reinicia el filtro y frena el robo
 \end{table}
 
 La Tabla~\ref{tab:estados} resume los estados y transiciones. Solo se publica velocidad distinta de
-cero en \topico{SIGUIENDO\_RUTA}, \topico{EVADIENDO} y \topico{RECUPERANDO}; en el resto, y siempre
+cero en \topico{SIGUIENDO\_RUTA}, \topico{EVADIENDO} y \topico{RECUPERANDO}. En el resto, y siempre
 que falte el mapa, la pose o la ruta, el robot queda detenido. \topico{OBJETIVO\_INALCANZABLE}
 registra el motivo (objetivo en pared, sin ruta, evasión agotada o tiempo máximo de 240~s).
 
 \subsection{Resultados}
-Corrimos \topico{tpf\_nav} en Gazebo sobre \topico{mapa\_cafe}, con la verdad de terreno solo para
+Se corrió \topico{tpf\_nav} en Gazebo sobre \topico{mapa\_cafe}, con la verdad de terreno solo para
 medir. La Tabla~\ref{tab:escenarios} muestra los escenarios que cubren los requisitos de la
-consigna; todos se cumplieron. En la ruta de referencia (dos objetivos, 14~m, tres repeticiones) el
+consigna, y todos se cumplieron. En la ruta de referencia (dos objetivos, 14~m, tres repeticiones) el
 error de localización (RMSE) fue de 2,5, 3,0 y 4,0~cm, con un máximo de 4 a 21~cm, y el robot nunca
 pasó a menos de 0,60~m del poste de una mesa. La precisión de llegada (0,16--0,24~m y 4--6\grado{}
-respecto del objetivo real) está dominada por la tolerancia de llegada de 0,16~m más el error de
+respecto del objetivo real) estuvo dominada por la tolerancia de llegada de 0,16~m más el error de
 estimación.
 
-\begin{table}[t]
+\begin{table}[H]
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}p{0.42\columnwidth}p{0.54\columnwidth}@{}}
 \toprule
 Escenario & Resultado \\
 \midrule
-S1: 3 objetivos seguidos (28,7~m) & 3/3 en 231~s; error de loc. medio 4,0~cm, máx. 7,9~cm \\
-S2: cambio de objetivo a los 8~s & replanifica en 0,1~s y llega \\
+S1: 3 objetivos seguidos (28,7~m) & 3/3 en 231~s, error de loc. medio 4,0~cm, máx. 7,9~cm \\
+S2: cambio de objetivo a los 8~s & replanificó en 0,1~s y llegó \\
 S3: objetivo afuera del café o sobre una mesa & \topico{OBJ.\_INALCANZABLE} en 2,1~s, sin moverse \\
-S4: caja de 0,4~m aparece en la ruta & \topico{EVADIENDO}, replanifica y llega en 30~s \\
-S5: objetivo a 0,7~m de una mesa & llega; mín. 0,60~m al poste \\
-S6: pose inicial errada 0,5~m y 15\grado{} & converge (error medio 7~cm) y llega \\
+S4: caja de 0,4~m aparece en la ruta & \topico{EVADIENDO}, replanificó y llegó en 30~s \\
+S5: objetivo a 0,7~m de una mesa & llegó, mín. 0,60~m al poste \\
+S6: pose inicial errada 0,5~m y 15\grado{} & convergió (error medio 7~cm) y llegó \\
 \bottomrule
 \end{tabular}
-\caption{Requisitos de la consigna en la simulación. Llegada en todos los casos a 0,16--0,24~m y
-4--6\grado{} del objetivo.}
+\caption{Requisitos de la consigna en la simulación. En todos los casos la llegada fue a
+0,16--0,24~m y 4--6\grado{} del objetivo.}
 \label{tab:escenarios}
 \end{table}
 
 \subsection{Dificultades}
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
   \item \textbf{Falso atasco al llegar.} La distancia estimada al objetivo quedaba en el borde de la
-  tolerancia; al girar para el ángulo final el ruido la sacaba y la volvía a meter, y el robot
+  tolerancia. Al girar para el ángulo final, el ruido la sacaba y la volvía a meter, y el robot
   alternaba entre pure pursuit y el giro sin trasladarse hasta que saltaba el detector de atasco
-  (2 de 5 corridas, hasta 56~s para llegar). Lo resolvimos con histéresis. Se entra al giro final
-  a 0,16~m y solo se sale si el robot se aleja más de 0,32~m. Después de eso, falló en 0 de 5 corridas y llegó en 13--14~s.
+  (2 de 5 corridas, hasta 56~s para llegar). Se resolvió con histéresis: se entra al giro final
+  a 0,16~m y solo se sale si el robot se aleja más de 0,32~m. Después de eso, falló en 0 de 5
+  corridas y llegó en 13--14~s.
   \item \textbf{Dos autoridades de la TF \topico{map}$\rightarrow$\topico{odom}.} El launch del
-  mundo publicaba una TF estática identidad que chocaba con la del filtro. El launch de navegación
-  arranca el simulador sin ese publicador.
+  mundo publicaba una TF estática identidad que chocaba con la del filtro. Se cambió el launch de
+  navegación para que arranque el simulador sin ese publicador.
   \item \textbf{LIDAR montado girado 180\grado.} El sector ``frontal'' para frenar miraba hacia atrás
-  hasta que transformamos cada rayo al marco del robot con el extrínseco.
-  \item \textbf{Nodos huérfanos entre corridas.} El script que cierra Gazebo no cerraba la navegación;
-  quedaban tres nodos publicando \topico{/cmd\_vel} a la vez. Las corridas contaminadas se
-  descartaron y el procedimiento ahora mata todos los procesos.
+  hasta que se transformó cada rayo al marco del robot con el extrínseco.
+  \item \textbf{Nodos huérfanos entre corridas.} El script que cierra Gazebo no cerraba la
+  navegación, y quedaban tres nodos publicando \topico{/cmd\_vel} a la vez. Las corridas contaminadas
+  se descartaron y se cambió el procedimiento para que mate todos los procesos.
   \item \textbf{Lo desconocido cargado como libre} (ver Parte~A). Un objetivo afuera del café tenía
-  ruta hasta que corregimos el umbral del mapa.
+  ruta hasta que se corrigió el umbral del mapa.
 \end{itemize}
 
 \subsection{Preguntas}
-Usamos siempre la misma ruta de dos objetivos (14~m) en Gazebo, un parámetro por vez y una corrida
-por configuración. Las métricas se calculan contra la verdad de terreno de Gazebo en cada estimación del
-filtro. Entre repeticiones de la base el RMSE varía entre 2,5 y 4,0~cm, así que diferencias menores
-a $\sim$1,5~cm no son significativas.
+Se usó siempre la misma ruta de dos objetivos (14~m) en Gazebo, un parámetro por vez y una corrida
+por configuración. Las métricas se calcularon contra la verdad de terreno de Gazebo en cada
+estimación del filtro. Entre repeticiones de la base el RMSE varió entre 2,5 y 4,0~cm, así que
+diferencias menores a $\sim$1,5~cm no son significativas.
 
 \pregunta{1}{¿Qué tan sensible a hiperparámetros es el método que eligieron? ¿Por qué?}
-Poco, dentro de rangos razonables (Tabla~\ref{tab:sensB}). Con 50 a 200 partículas el error sube a
-4--6~cm; de 400 en adelante se estabiliza en 2,4--3,2~cm. \topico{sigma\_hit} entre 0,05 y 0,18~m da
-lo mismo, y con 0,35--0,60~m el error se duplica y el de yaw sube de 0,5 a 1,4\grado{} porque el sensor se
-vuelve poco discriminativo. Lo más dañino es \textbf{subestimar el ruido odométrico} (alphas
-$\times0{,}2$), que da 7,4~cm, el doble de la base, porque la nube no cubre el error real de la odometría y
-la corrección no tiene partículas buenas para elegir. Sobreestimarlo ($\times5$) no daña el error
-(2,5~cm), solo agranda la nube. Es un filtro robusto porque el café tiene geometría rica y el LIDAR
-ve paredes en casi todas las direcciones; la corrección es fuerte en cualquier configuración que
-no achique demasiado la nube.
+Poco, dentro de rangos razonables (Tabla~\ref{tab:sensB}). Con 50 a 200 partículas el error subió a
+4--6~cm, y de 400 en adelante se estabilizó en 2,4--3,2~cm. Con \topico{sigma\_hit} entre 0,05 y
+0,18~m el resultado fue el mismo, y con 0,35--0,60~m el error se duplicó y el de yaw subió de 0,5 a
+1,4\grado{}, porque el sensor se vuelve poco discriminativo. Lo más dañino fue \textbf{subestimar el
+ruido odométrico} (alphas $\times0{,}2$), que dio 7,4~cm, el doble de la base, porque la nube no
+cubre el error real de la odometría y la corrección no tiene partículas buenas para elegir.
+Sobreestimarlo ($\times5$) no empeoró el error (2,5~cm) y solo agrandó la nube. Es un filtro robusto
+porque el café tiene geometría rica y el LIDAR ve paredes en casi todas las direcciones, así que la
+corrección es fuerte en cualquier configuración que no achique demasiado la nube.
 
-\begin{table}[t]
+\begin{table}[H]
 \centering\small
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{lrrrr}
@@ -181,74 +182,76 @@ sin templado & 2,3 & 11 & 0,41 & 6,3 \\
 
 \pregunta{2}{¿Tuvieron que hacer un proceso de tuneo de parámetros? ¿Qué criterio utilizaron para
 determinar si un conjunto de parámetros era mejor que otro?}
-Sí. Los valores iniciales de \topico{nav.yaml} los elegimos a mano, como un punto de partida
-razonable, y durante el desarrollo los fuimos corrigiendo a partir de problemas concretos que vimos
-al correr: la cota de la covarianza inicial (el robot arrancaba ``perdido''), el umbral de movimiento
-para corregir y la histéresis de llegada. Después hicimos el barrido de la pregunta~1. Para
-decidir si una configuración era mejor que otra miramos: que el robot llegue a los objetivos sin
-acercarse a las mesas; el RMSE, el p95 y el máximo del error de posición contra la verdad; el error
-de yaw; que el desvío que reporta el filtro sea coherente con el error real, porque el monitor de
-pérdida depende de eso; y el costo por actualización. La configuración final quedó en la zona
-estable de todos los barridos; lo único que hay que evitar es achicar las alphas o llevar
-\topico{sigma\_hit} por encima de $\sim$0,3~m.
+Sí. Los valores iniciales de \topico{nav.yaml} se eligieron a mano, como un punto de partida
+razonable, y durante el desarrollo se fueron corrigiendo a partir de problemas concretos que
+aparecieron al correr: la cota de la covarianza inicial (el robot arrancaba ``perdido''), el umbral
+de movimiento para corregir y la histéresis de llegada. Después se hizo el barrido de la
+pregunta~1. Para decidir si una configuración era mejor que otra se usaron cinco criterios: (i) que
+el robot llegara a los objetivos sin acercarse a las mesas, (ii) el RMSE, el p95 y el máximo del
+error de posición contra la verdad, (iii) el error de yaw, (iv) que el desvío que reporta el filtro
+fuera coherente con el error real, porque el monitor de pérdida depende de eso, y (v) el costo por
+actualización. La configuración final quedó en la zona estable de todos los barridos. Lo único que
+hay que evitar es achicar las alphas o llevar \topico{sigma\_hit} por encima de $\sim$0,3~m.
 
 \pregunta{3}{¿Qué tan importante es la estimación inicial de la posición del robot? ¿Qué ocurre si
 el filtro comienza con una posición inicial incorrecta?}
 Dentro de cierto rango, poco. Con errores iniciales de 0,5~m y 30\grado{}, de 45\grado{} o de 1~m, el
-filtro converge en los primeros metros y el robot llega a los dos objetivos (RMSE 3,6, 4,7 y
-6,0~cm). El costo está al principio. Con 1~m de error el máximo es de 0,49~m al arrancar, y después
-desaparece. Pero el filtro es \emph{local}, porque siembra las partículas alrededor de la pose dada con un
-desvío de 0,35~m y 0,30~rad. Si el error es bastante mayor, la pose verdadera queda afuera de la nube
-y no hay relocalización global, así que el filtro converge a una pose equivocada que explique más o
-menos el scan. No lo probamos, pero es lo esperable por diseño; en ese caso hay que volver a dar el
-\emph{2D Pose Estimate}.
+filtro convergió en los primeros metros y el robot llegó a los dos objetivos (RMSE 3,6, 4,7 y
+6,0~cm). El costo estuvo al principio. Con 1~m de error el máximo fue de 0,49~m al arrancar, y
+después desapareció. Pero el filtro es \emph{local}, porque siembra las partículas alrededor de la
+pose dada con un desvío de 0,35~m y 0,30~rad. Si el error es bastante mayor, la pose verdadera queda
+afuera de la nube y no hay relocalización global, así que el filtro converge a una pose equivocada
+que explique más o menos el scan. Esto no se probó, pero es lo esperable por diseño. En ese caso hay
+que volver a dar el \emph{2D Pose Estimate}.
 
 \pregunta{4}{¿Qué sucede con la localización cuando el robot se desplaza a una zona que no está
 correctamente representada en el mapa?}
-Se pierde, y sin darse cuenta. Navegamos con el mapa viejo del café, al que le falta la zona sur. En
+Se pierde, y sin darse cuenta. Se navegó con el mapa viejo del café, al que le falta la zona sur. En
 la zona bien mapeada el robot llegó a 0,17~m del objetivo. Al ir a la zona sur, el robot \emph{creyó}
 llegar (\topico{OBJETIVO\_ALCANZADO}) pero terminó a \textbf{4,16~m} del objetivo real, con un error
 de localización máximo de 4,5~m y 4 evasiones por ``obstáculos'' que eran paredes reales que el mapa
-no tenía. El LIDAR ve paredes que el mapa no tiene y la corrección empuja las partículas a la pose
-donde esas lecturas encajan mejor con lo que sí está mapeado, que es otra.
+no tenía. El LIDAR veía paredes que el mapa no tiene y la corrección empujaba las partículas a la
+pose donde esas lecturas encajaban mejor con lo que sí está mapeado, que era otra.
 
 \pregunta{5}{¿Qué fuente de información resulta más importante para la localización: la odometría
 o las mediciones del sensor? ¿Cómo cambia esto dependiendo de la situación?}
-Con un buen mapa, el sensor. Probamos anular la corrección del LIDAR (\topico{sigma\_hit} = 1000~m,
-los pesos dejan de discriminar). A los 19~s y 3~m el error real ya era de 0,20~m (unos 7~cm por
-metro), la nube creció hasta $\sigma > 0{,}8$~m y el monitor declaró \topico{LOCALIZACION\_PERDIDA}.
-La odometría sola no solo deriva, sino que deja crecer la incertidumbre sin límite. Pero la odometría es
-necesaria para que la predicción ponga partículas cerca de la pose real; cuando se le cree de más
-(alphas $\times0{,}2$) el error se duplica. La importancia relativa cambia con la situación. Entre
-scans, en giros rápidos y en zonas sin geometría (un pasillo largo, espacio abierto) manda la
-odometría; en zonas con esquinas y paredes cercanas, el LIDAR la corrige en pocos scans. Y si el
-mapa está mal, el sensor pasa a ser la fuente de error (pregunta~4).
+Con un buen mapa, el sensor. Se probó anular la corrección del LIDAR (\topico{sigma\_hit} = 1000~m,
+con lo que los pesos dejan de discriminar). A los 19~s y 3~m el error real ya era de 0,20~m (unos
+7~cm por metro), la nube creció hasta $\sigma > 0{,}8$~m y el monitor declaró
+\topico{LOCALIZACION\_PERDIDA}. La odometría sola no solo deriva, sino que deja crecer la
+incertidumbre sin límite. Pero la odometría es necesaria para que la predicción ponga partículas
+cerca de la pose real, y cuando se le creyó de más (alphas $\times0{,}2$) el error se duplicó. La
+importancia relativa cambia con la situación. Entre scans, en giros rápidos y en zonas sin geometría
+(un pasillo largo, espacio abierto) manda la odometría. En zonas con esquinas y paredes cercanas, el
+LIDAR la corrige en pocos scans. Y si el mapa está mal, el sensor pasa a ser la fuente de error
+(pregunta~4).
 
 \pregunta{6}{¿Cómo afecta la velocidad del robot a la precisión de la localización?}
-Medimos a 0,10, 0,18 (base), 0,30 y 0,45~m/s. Entre 0,18 y 0,45~m/s el RMSE casi no cambia (3,0 a
-3,6~cm), pero a 0,45~m/s la nube se abre un 54\,\%, $N_\text{eff}$ baja y el error de yaw se duplica
-(1,1\grado), porque el LIDAR sigue a $\sim$5~Hz y hay más movimiento sin observar entre scans. A 0,10~m/s el
-error \emph{sube} a 6,4~cm, pero no por la velocidad. El robot avanza unos 2~cm entre scans, menos
-que el umbral de 3~cm para corregir, y el filtro corrige en uno de cada dos scans (2,8 contra 4,8
-correcciones por segundo). A baja velocidad conviene bajar ese umbral.
+Se midió a 0,10, 0,18 (base), 0,30 y 0,45~m/s. Entre 0,18 y 0,45~m/s el RMSE casi no cambió (3,0 a
+3,6~cm), pero a 0,45~m/s la nube se abrió un 54\,\%, $N_\text{eff}$ bajó y el error de yaw se
+duplicó (1,1\grado), porque el LIDAR sigue a $\sim$5~Hz y hay más movimiento sin observar entre
+scans. A 0,10~m/s el error \emph{subió} a 6,4~cm, pero no por la velocidad. El robot avanzaba unos
+2~cm entre scans, menos que el umbral de 3~cm para corregir, y el filtro corregía en uno de cada dos
+scans (2,8 contra 4,8 correcciones por segundo). A baja velocidad conviene bajar ese umbral.
 
 \pregunta{7}{¿Qué sucede si el mapa utilizado para localizar al robot contiene errores? ¿Cómo se
 propagan esos errores a la estimación de posición?}
-Generamos variantes de \topico{mapa\_cafe} con un error controlado cada una
-(Tabla~\ref{tab:mapasB}). La propagación depende del tipo de error:
+Se generaron variantes de \topico{mapa\_cafe} con un error controlado cada una
+(Tabla~\ref{tab:mapasB}). La propagación dependió del tipo de error:
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
-  \item \textbf{Algo de más} (obstáculo fantasma, puntos sueltos). Casi no afecta la localización,
-  porque un rayo que no pega donde el mapa espera solo pierde peso. Sí afecta la
-  \emph{planificación}, porque una vez inflados, 60 puntos sueltos cerraron el paso al segundo objetivo.
-  \item \textbf{Algo de menos} (una pared borrada). Es lo peor. El filtro se va a 5~m de error y
-  queda \emph{seguro y equivocado}, porque la nube sigue concentrada ($\sigma\approx$ 8--12~cm), así que el
-  monitor no detecta la pérdida. En una de las dos corridas el robot se subió a la base de una mesa,
-  que el LIDAR no ve.
-  \item \textbf{Deformación global} (mapa rotado 2\grado). El filtro es consistente con el mapa, así
-  que todo el error pasa a la pose real (20--30~cm, creciendo con la distancia al origen).
+  \item \textbf{Algo de más} (obstáculo fantasma, puntos sueltos). Casi no afectó la localización,
+  porque un rayo que no pega donde el mapa espera solo pierde peso. Sí afectó la
+  \emph{planificación}, porque una vez inflados, 60 puntos sueltos cerraron el paso al segundo
+  objetivo.
+  \item \textbf{Algo de menos} (una pared borrada). Fue lo peor. El filtro se fue a 5~m de error y
+  quedó \emph{seguro y equivocado}, porque la nube siguió concentrada ($\sigma\approx$ 8--12~cm), así
+  que el monitor no detectó la pérdida. En una de las dos corridas el robot se subió a la base de una
+  mesa, que el LIDAR no ve.
+  \item \textbf{Deformación global} (mapa rotado 2\grado). El filtro fue consistente con el mapa, así
+  que todo el error pasó a la pose real (20--30~cm, creciendo con la distancia al origen).
 \end{itemize}
 
-\begin{table}[t]
+\begin{table}[H]
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
 \resizebox{\columnwidth}{!}{%
@@ -275,62 +278,64 @@ mapa sin zona sur & 100 & 43,1 & 2/2* & \textbf{2,04} \\
 \pregunta{8}{¿Cómo evaluaron cuantitativamente la calidad de la localización? ¿Qué métrica
 utilizaron y por qué?}
 Contra la verdad de terreno de Gazebo, muestreada en cada estimación del filtro. La métrica
-principal es el \textbf{RMSE de posición}, $\sqrt{\overline{\lVert\hat{p}-p\rVert^2}}$, porque queda
-en metros y penaliza más los errores grandes que el error medio; la acompañamos del p95 y el máximo,
+principal fue el \textbf{RMSE de posición}, $\sqrt{\overline{\lVert\hat{p}-p\rVert^2}}$, porque queda
+en metros y penaliza más los errores grandes que el error medio. Se acompañó del p95 y el máximo,
 para no esconder picos en el promedio (la base tiene RMSE de 3~cm pero un máximo de 21~cm). Para el
-ángulo, RMSE de yaw en grados. Además miramos las métricas internas del filtro (desvío de la nube,
-$N_\text{eff}$) para ver si la incertidumbre que reporta es coherente con el error real. La
-comparación con la verdad es imprescindible, porque con la pared borrada el filtro reportaba $\sigma \approx
-10$~cm y el error real era de 5~m. Para la navegación medimos también llegada, error final en
-posición y ángulo y distancia mínima a los obstáculos.
+ángulo se usó el RMSE de yaw en grados. Además, se miraron las métricas internas del filtro (desvío
+de la nube, $N_\text{eff}$) para ver si la incertidumbre que reporta es coherente con el error real.
+La comparación con la verdad es imprescindible, porque con la pared borrada el filtro reportaba
+$\sigma \approx 10$~cm y el error real era de 5~m. Para la navegación se midieron también la llegada,
+el error final en posición y ángulo y la distancia mínima a los obstáculos.
 
 \pregunta{9}{¿Qué ocurre si se aumenta o disminuye la frecuencia con la que se actualiza la
 estimación de posición?}
-Limitamos la corrección a 0,5, 1 y 2~Hz y la comparamos con usar todos los scans ($\sim$5~Hz). El
-error casi no cambia (2,6--4,0~cm), porque con buen mapa y odometría razonable una corrección por segundo
-alcanza. Lo que empeora al bajar la frecuencia es la \textbf{incertidumbre} (el desvío se duplica, de
-5,5 a 11~cm, y $N_\text{eff}$ cae de 248 a 54) y aparecen \textbf{evasiones falsas} (4 a 0,5~Hz,
-ninguna a 5~Hz), porque la detección de obstáculos compara el scan contra el mapa con una pose
-desactualizada, así que paredes conocidas parecen obstáculos nuevos, y el recorrido tarda hasta un
-30\,\% más. Subir la frecuencia por encima de la del LIDAR no es posible. Como cada corrección
-cuesta unos 2~ms (1\,\% de un núcleo a 5~Hz), no hay motivo para bajarla.
+Se limitó la corrección a 0,5, 1 y 2~Hz y se comparó con usar todos los scans ($\sim$5~Hz). El
+error casi no cambió (2,6--4,0~cm), porque con buen mapa y odometría razonable una corrección por
+segundo alcanza. Lo que empeoró al bajar la frecuencia fue la \textbf{incertidumbre} (el desvío se
+duplicó, de 5,5 a 11~cm, y $N_\text{eff}$ cayó de 248 a 54), y aparecieron \textbf{evasiones falsas}
+(4 a 0,5~Hz, ninguna a 5~Hz), porque la detección de obstáculos compara el scan contra el mapa con
+una pose desactualizada, así que paredes conocidas parecen obstáculos nuevos. Además, el recorrido
+tardó hasta un 30\,\% más. Subir la frecuencia por encima de la del LIDAR no es posible. Como cada
+corrección cuesta unos 2~ms (1\,\% de un núcleo a 5~Hz), no hay motivo para bajarla.
 
 \pregunta{10}{¿El método de localización elegido podría funcionar con un mapa generado por otro
 algoritmo de SLAM? ¿Qué condiciones deberían cumplirse?}
-Sí, porque el filtro solo lee un \topico{OccupancyGrid}. Lo probamos con \topico{my\_map}, un mapa del café
-que no generó \topico{tpf\_slam}, y llegó a los dos objetivos, con un RMSE de 11~cm contra 3~cm con
-nuestro mapa, coherente con sus 75 celdas fantasma y su menor \emph{recall}
-(Tabla~\ref{tab:mapasB}). Las condiciones son: (1) que represente el mismo entorno y \emph{completo},
-porque las paredes faltantes son lo que más daña (pregunta~7); (2) que esté en el mismo marco que la
-pose inicial y sin rotación en el origen; (3) que se cargue con umbrales que respeten lo desconocido
-(ver Dificultades); y (4) que la resolución sea suficiente para los pasillos (con celdas de hasta
-20~cm el error casi no cambia).
+Sí, porque el filtro solo lee un \topico{OccupancyGrid}. Se probó con \topico{my\_map}, un mapa del
+café que no generó \topico{tpf\_slam}, y el robot llegó a los dos objetivos, con un RMSE de 11~cm
+contra 3~cm con el mapa propio, coherente con sus 75 celdas fantasma y su menor \emph{recall}
+(Tabla~\ref{tab:mapasB}). Las condiciones son cuatro: (1) que represente el mismo entorno y
+\emph{completo}, porque las paredes faltantes son lo que más daña (pregunta~7), (2) que esté en el
+mismo marco que la pose inicial y sin rotación en el origen, (3) que se cargue con umbrales que
+respeten lo desconocido (ver Dificultades), y (4) que la resolución sea suficiente para los pasillos
+(con celdas de hasta 20~cm el error casi no cambió).
 
 \pregunta{11}{¿Qué diferencias observaron entre la localización en simulación y en el robot real?
 ¿A qué atribuyen esas diferencias?}
-En el robot real (laboratorio, 18/11) el filtro se localizó con el \emph{2D Pose Estimate} sobre el
+En el robot real el filtro se localizó con el \emph{2D Pose Estimate} sobre el
 mapa del aula hecho con \topico{tpf\_slam} y el robot llegó a los objetivos, igual que en la
-simulación. En el aula no tenemos verdad de terreno, así que no podemos comparar el error. Las
-diferencias que vimos fueron alrededor del filtro, no en él: (i) el \topico{/scan} llegaba con cortes
-de hasta 28~s cuando la imagen de la cámara viajaba por Wi-Fi; sin scans el filtro solo predice con
-la odometría, así que agregamos un freno si no llega un scan en 0,6~s. (ii) Había gente moviéndose,
-que el filtro trata como lecturas aleatorias (por eso el $z_\text{rand}$ y el templado). (iii) El aula
-tiene patas de bancos en vez de paredes, y el mapa es menos nítido que el del café. (iv) La base
-mecanum desliza en los giros. Con los bags de la misión del 20/11 medimos que, al final de cada
-corrida, la orientación de la odometría estaba corrida entre 8\grado{} y 164\grado{} respecto del filtro,
-contra una coincidencia casi exacta en los tramos rectos de la mañana. Aun así, la pose que mejor explica cada
-scan quedó a 5--18~cm y 0--4\grado{} de la estimada, y la pose no saltó más de 7~cm al volver el scan
-después de un corte (Sección~\ref{sec:parteC}). Con la pose estimada, el mapa explicó el 80--90\,\% de
-los rayos junto a las paredes y el 63--70\,\% en el pasillo entre una isla de mesas y las mesas chicas, donde el LIDAR ve sobre todo patas
-sueltas. La calidad del mapa en cada zona se ve directamente en este número. En la simulación la odometría es casi
-perfecta y el filtro casi no tiene que corregir; en el real, la corrección de la orientación es su
-trabajo principal.
+simulación. En el aula no había verdad de terreno, así que no se pudo comparar el error. Las
+diferencias que se observaron estuvieron alrededor del filtro, no en él. (i) El \topico{/scan}
+llegaba con cortes de hasta 28~s cuando la imagen de la cámara viajaba por Wi-Fi. Sin scans el
+filtro solo predice con la odometría, así que se agregó un freno si no llega un scan en 0,6~s.
+(ii) Había gente moviéndose, que el filtro trata como lecturas aleatorias (por eso el
+$z_\text{rand}$ y el templado). (iii) El aula tiene patas de bancos en vez de paredes, y el mapa es
+menos nítido que el del café. (iv) La base mecanum desliza en los giros. Con los bags de la misión
+se midió que, al final de cada corrida, la orientación de la odometría estaba corrida
+entre 8\grado{} y 164\grado{} respecto del filtro, contra una coincidencia casi exacta en los tramos
+rectos. Aun así, la pose que mejor explica cada scan quedó a 5--18~cm y 0--4\grado{} de
+la estimada, y la pose no saltó más de 7~cm al volver el scan después de un corte
+(Sección~\ref{sec:parteC}). Con la pose estimada, el mapa explicó el 80--90\,\% de los rayos junto a
+las paredes y el 63--70\,\% en el pasillo entre una isla de mesas y las mesas chicas, donde el LIDAR
+ve sobre todo patas sueltas. En este número se ve directamente la calidad del mapa en cada zona. En
+la simulación la odometría es casi perfecta y el filtro casi no tiene que corregir, mientras que en
+el robot real la corrección de la orientación es su trabajo principal.
 
 \pregunta{12}{¿Cómo afecta la calidad del mapa utilizado por el algoritmo de localización a la
 precisión de la estimación de posición?}
-Lo que importa es la \textbf{completitud y la geometría}, no la resolución
-(Tabla~\ref{tab:mapasB}). Pasar de celdas de 5 a 20~cm sube el RMSE de 3 a 4~cm, mientras que una
-pared faltante o una zona sin mapear producen errores de metros, y una rotación de 2\grado{} da
-20~cm de error sistemático. Además, la calidad del mapa se ve en la localización solo cuando falta
-algo, ya que el mapa con un fantasma de 1~m$^2$ (precisión 86\,\%) localiza igual que el original. Esto
-refuerza el criterio de la Parte~A de que un mapa sin paredes faltantes vale más que uno más fino.
+Lo que importó fue la \textbf{completitud y la geometría}, no la resolución
+(Tabla~\ref{tab:mapasB}). Pasar de celdas de 5 a 20~cm subió el RMSE de 3 a 4~cm, mientras que una
+pared faltante o una zona sin mapear produjeron errores de metros, y una rotación de 2\grado{} dio
+20~cm de error sistemático. Además, la calidad del mapa se notó en la localización solo cuando
+faltaba algo, ya que el mapa con un fantasma de 1~m$^2$ (precisión 86\,\%) localizó igual que el
+original. Esto refuerza el criterio de la Parte~A de que un mapa sin paredes faltantes vale más que
+uno más fino.

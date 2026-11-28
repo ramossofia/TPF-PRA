@@ -6,40 +6,40 @@
 \label{sec:parteA}
 
 \subsection{Método elegido}
-Implementamos un FastSLAM con grilla de ocupación, es decir, un filtro de partículas
+Se implementó un FastSLAM con grilla de ocupación, es decir, un filtro de partículas
 Rao-Blackwellizado en el que cada partícula lleva su propia pose y su propio mapa de log-odds
-\citep{montemerlo2002fastslam,grisetti2007gmapping}. Lo elegimos por tres motivos: (i) produce
+\citep{montemerlo2002fastslam,grisetti2007gmapping}. Se eligió porque, en primer lugar, produce
 directamente la grilla de ocupación que necesitan A* y el localizador de la Parte~B, sin tener que
-extraer landmarks, que en el café y en el aula no existen como tales; (ii) usa solo el LIDAR y la
-odometría, que funcionan casi igual en la simulación y en el robot real; y (iii) reutiliza el filtro
-de partículas y el modelo de movimiento holonómico (mecanum) que ya habíamos ajustado en el TP
-parcial. Es un método \emph{online}. El nodo \topico{tpf\_slam} corre en vivo y publica \topico{/map}
-y la TF \topico{map}$\rightarrow$\topico{odom}; el mismo núcleo (\topico{slam\_core.py}, sin ROS) se
-usó \emph{offline} sobre un rosbag para los experimentos.
+extraer landmarks, que en el café y en el aula no existen como tales. Además, usa solo el LIDAR y la
+odometría, que funcionan casi igual en la simulación y en el robot real. Por último, reutiliza el filtro
+de partículas y el modelo de movimiento holonómico (mecanum) que ya se había ajustado en el TP
+parcial. Es un método online. El nodo \topico{tpf\_slam} corre en vivo y publica \topico{/map}
+y la TF \topico{map}$\rightarrow$\topico{odom}. El mismo núcleo (\topico{slam\_core.py}, sin ROS) se
+usó offline sobre un rosbag para los experimentos.
 
 \subsection{Modificaciones al filtro}
-El FastSLAM vainilla (propuesta = modelo de movimiento, peso = verosimilitud del scan) no converge
-con la odometría del simulador, porque \topico{/calc\_odom} acumula 10,6~m y 90\grado{} de error en 27~m
-de recorrido. Con 30 partículas da un error de trayectoria (ATE) de 47,6~cm, el tamaño efectivo de
-muestra cae a $N_\text{eff}\approx1{,}5$ y se remuestrea en 219 de 220 pasos
-(Tabla~\ref{tab:ablacion}). Los cambios que hicimos, todos al estilo de GMapping:
+El FastSLAM vainilla (propuesta = modelo de movimiento, peso = verosimilitud del scan) no convergió
+con la odometría del simulador, porque \topico{/calc\_odom} acumulaba 10,6~m y 90\grado{} de error en 27~m
+de recorrido. Con 30 partículas dio un error de trayectoria (ATE) de 47,6~cm, el tamaño efectivo de
+muestra cayó a $N_\text{eff}\approx1{,}5$ y se remuestreó en 219 de 220 pasos
+(Tabla~\ref{tab:ablacion}). Los cambios que se hicieron, todos al estilo de GMapping, fueron los siguientes:
 
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
   \item \textbf{Propuesta mejorada con scan matching.} Desde la pose muestreada, un hill climbing
   sobre $(x,y,\theta)$ maximiza la verosimilitud del scan contra un campo de verosimilitud local
-  armado con el mapa de \emph{esa} partícula (4 refinamientos, pasos de 10~cm y 0,06~rad). Es el
-  cambio que más pesa, porque sin él el ATE es de 40~cm.
+  armado con el mapa de \emph{esa} partícula (4 refinamientos, pasos de 10~cm y 0,06~rad). Fue el
+  cambio que más pesó, ya que sin él el ATE fue de 40~cm.
   \item \textbf{Templado de la verosimilitud.} El peso es la verosimilitud elevada a
   0,15. Aplana los pesos y evita que una sola partícula se lleve todo por un scan con
   algunos rayos malos.
   \item \textbf{Remuestreo selectivo} (baja varianza) solo cuando $N_\text{eff} < 0{,}5\,N$.
   \item \textbf{Actualización condicionada al movimiento.} El filtro corre solo si el robot avanzó
-  10~cm o giró 0,1~rad. Evita sobreescribir el mapa con el robot quieto y baja el costo 5 veces.
+  10~cm o giró 0,1~rad. Evita sobrescribir el mapa con el robot quieto y baja el costo 5 veces.
   \item \textbf{Rango máximo para mapear.} Los rayos largos o infinitos solo marcan libre hasta
   6~m, donde el error angular todavía es chico.
 \end{itemize}
 
-\begin{table}[t]
+\begin{table}[H]
 \centering\small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrrr}
@@ -62,25 +62,25 @@ Fant.: celdas ocupadas lejos de todo muro. Base: media de 3 semillas.}
 \subsection{Mapas obtenidos}
 \paragraph{Simulación.} El mapa final del café (\topico{mapa\_cafe},
 Fig.~\ref{fig:mapas}a) se generó en vivo con \topico{slam\_sim.launch.py} recorriendo todo el
-salón. Lo comparamos contra la geometría real del mundo (las 51 cajas de colisión del café y de las
-mesas cortadas a 15~cm de altura, tolerancia 10~cm) y obtuvimos precisión 100\,\%, 0 celdas fantasma,
-\emph{recall} 91,8\,\% del muro visible e interior transitable cubierto 96,1\,\%. Lo que falta del
-\emph{recall} está todo en el cuarto del fondo detrás de la barra, donde el robot no entró. El mapa
-está alineado con el mundo dentro de unos 3~cm (los postes de las mesas caen en su lugar) y A*
-encuentra ruta en 60 de 60 pares de puntos al azar (unos 30~ms por ruta).
+salón. Se comparó contra la geometría real del mundo (las 51 cajas de colisión del café y de las
+mesas cortadas a 15~cm de altura, tolerancia 10~cm) y se obtuvo una precisión de 100\,\%, 0 celdas
+fantasma, un recall de 91,8\,\% del muro visible y un 96,1\,\% del interior transitable cubierto. Todo
+lo que faltó del recall estaba en el cuarto del fondo detrás de la barra, donde el robot no entró. El
+mapa quedó alineado con el mundo dentro de unos 3~cm (los postes de las mesas caen en su lugar) y A*
+encontró ruta en 60 de 60 pares de puntos al azar (unos 30~ms por ruta).
 
-\paragraph{Aula real.} En el laboratorio (17/11) mapeamos el aula con el robot real
+\paragraph{Aula real.} En el laboratorio se mapeó el aula con el robot real
 (Fig.~\ref{fig:mapas}b). El primer mapa casi no mostraba las islas de bancos y marcaba como libre
-todo lo que el LIDAR veía afuera del aula; los ajustes que hicimos se describen en
-Dificultades. El mapa que usamos para navegar (\topico{mapa\_aula\_v2\_limpio}) deja solo el
-espacio libre conectado al interior del aula; las paredes quedan casi continuas y las islas de
-bancos aparecen como nubes de patas. No hay verdad de terreno del aula, así que su calidad la
-evaluamos por uso. La navegación de la Parte~C se localizó y llegó a los objetivos sobre este mapa.
+todo lo que el LIDAR veía afuera del aula. Los ajustes que se hicieron se describen en
+Dificultades (\ref{DIF}). El mapa que se usó para navegar (\topico{mapa\_aula\_v2\_limpio}) dejó solo el
+espacio libre conectado al interior del aula, con las paredes casi continuas y las islas de
+bancos como nubes de patas. Como no hay verdad de terreno del aula, su calidad se evaluó por uso:
+la navegación de la Parte~C se localizó y llegó a los objetivos sobre este mapa.
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.85\textwidth]{parteA/mapas_slam.png}
-  \caption{Mapas generados con \topico{tpf\_slam} (blanco: libre; negro: ocupado; gris:
+  \caption{Mapas generados con \topico{tpf\_slam} (blanco: libre, negro: ocupado, gris:
   desconocido). (a) Café de la simulación, recorrido completo en vivo. (b) Aula del laboratorio con
   el robot real (\topico{mapa\_aula\_v2}, antes de recortar lo de afuera). El aula está girada unos
   62\grado{} respecto de la grilla y los puntos sueltos del interior son las patas de los bancos.}
@@ -88,46 +88,47 @@ evaluamos por uso. La navegación de la Parte~C se localizó y llegó a los obje
 \end{figure*}
 
 \subsection{Dificultades}
+\label{DIF}
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
   \item \textbf{Mapa incompleto.} El primer mapa exportado salió de un rosbag cuya trayectoria no
   bajaba de $y\approx-4{,}5$~m, así que faltaban el muro sur y parte del este (\emph{recall} 43\,\%). Las
   métricas contra el mapa de referencia del propio bag no lo mostraban, porque solo miran lo que el
-  LIDAR llegó a ver. Lo detectamos al comparar contra la geometría del mundo y rehicimos el mapa en
+  LIDAR llegó a ver. Se detectó al comparar contra la geometría del mundo y se rehízo el mapa en
   vivo recorriendo todo el café. En la Parte~B se ve el costo de este error (pregunta~4 de la B).
   \item \textbf{Lo desconocido se cargaba como libre.} \topico{map\_saver\_cli} escribe lo
-  desconocido con gris 205 y \topico{free\_thresh} 0,25; al cargarlo, $(255-205)/255 = 0{,}196 <
+  desconocido con gris 205 y \topico{free\_thresh} 0,25. Al cargarlo, $(255-205)/255 = 0{,}196 <
   0{,}25$ y \topico{map\_server} lo toma como libre. Un objetivo afuera del café tenía ruta. Se
   corrigió guardando con \topico{free\_thresh} 0,196.
   \item \textbf{Patas de los bancos.} En el aula el LIDAR mide a 11~cm del piso y de los bancos
-  solo ve las patas, a las que les pegan pocos rayos mientras muchos pasan al lado marcando libre, así que
-  se borraban. En \topico{slam\_real.yaml} bajamos \topico{l\_free} de $-0{,}40$ a $-0{,}15$ (hacen
-  falta unas 6 pasadas al lado para borrar un impacto) y \topico{max\_map\_range} de 6 a 3,5~m.
-  Las celdas ocupadas pasaron de 1101 a 3105.
+  solo veía las patas, a las que les pegaban pocos rayos mientras muchos pasaban al lado marcando
+  libre, así que se borraban. En \topico{slam\_real.yaml} se bajó \topico{l\_free} de $-0{,}40$ a
+  $-0{,}15$ (con ese valor hacen falta unas 6 pasadas al lado para borrar un impacto) y
+  \topico{max\_map\_range} de 6 a 3,5~m. Las celdas ocupadas pasaron de 1101 a 3105.
   \item \textbf{Espacio exterior.} Por las aberturas el LIDAR marcaba como libre una zona de
-  25$\times$23~m. Lo resolvimos en un posproceso que deja como libre solo lo conectado al
+  25$\times$23~m. Se resolvió con un posproceso que deja como libre solo lo conectado al
   interior.
 \end{itemize}
 
 \subsection{Preguntas}
-Salvo que se indique otra cosa, los experimentos corren el núcleo del SLAM offline sobre un rosbag
-de Gazebo (200~s, 27~m, 220 actualizaciones) y comparan contra la verdad de terreno, cambiando un
-parámetro por vez. La variabilidad entre semillas de la base es de $\pm$0,4~cm de ATE, así que
-diferencias de alrededor de 1~cm con una sola semilla no son significativas.
+Salvo que se indique otra cosa, en los experimentos se corrió el núcleo del SLAM offline sobre un
+rosbag de Gazebo (200~s, 27~m, 220 actualizaciones) y se comparó contra la verdad de terreno,
+cambiando un parámetro por vez. La variabilidad entre semillas de la base fue de $\pm$0,4~cm de ATE,
+así que diferencias de alrededor de 1~cm con una sola semilla no son significativas.
 
 \pregunta{1}{¿Qué tan sensible a hiperparámetros es el método que eligieron? ¿Por qué?}
-Es sensible a pocos parámetros y robusto al resto (Tabla~\ref{tab:sensibilidad}). Los críticos son
-los \textbf{geométricos}. Con ventana de matching o rango de mapeo de 3~m el filtro diverge (ATE de
-1,4 a 2,3~m). El salón mide unos 9~m de ancho; con 3~m el scan matching se queda sin paredes con
-qué alinear en buena parte del recorrido. Después viene \topico{sigma\_hit}, con un ATE que crece de forma
-monótona de 1,9~cm (0,03~m) a 5,6~cm (0,30~m) y con 0,30~m aparecen fantasmas. El templado muy
-fuerte (0,05) aplana demasiado los pesos (5,2~cm). En cambio, el ruido del modelo de movimiento
-(alphas de $\times0$ a $\times4$, 3,1 a 4,9~cm), el umbral de remuestreo, los log-odds y la cantidad de
-partículas (de 5 a 100, 3,5 a 4,0~cm) casi no cambian el resultado. El motivo es la propuesta
-mejorada. Como el scan matching lleva cada partícula al máximo local de la verosimilitud, el
+Resultó sensible a pocos parámetros y robusto al resto (Tabla~\ref{tab:sensibilidad}). Los críticos
+fueron los \textbf{geométricos}. Con ventana de matching o rango de mapeo de 3~m el filtro divergió
+(ATE de 1,4 a 2,3~m). El salón mide unos 9~m de ancho, así que con 3~m el scan matching se quedó sin
+paredes con qué alinear en buena parte del recorrido. Después vino \topico{sigma\_hit}, con un ATE que
+creció de forma monótona de 1,9~cm (0,03~m) a 5,6~cm (0,30~m), y con 0,30~m aparecieron fantasmas. El
+templado muy fuerte (0,05) aplanó demasiado los pesos (5,2~cm). En cambio, el ruido del modelo de
+movimiento (alphas de $\times0$ a $\times4$, 3,1 a 4,9~cm), el umbral de remuestreo, los log-odds y
+la cantidad de partículas (de 5 a 100, 3,5 a 4,0~cm) casi no cambiaron el resultado. El motivo es la
+propuesta mejorada. Como el scan matching lleva cada partícula al máximo local de la verosimilitud, el
 resultado depende de que ese máximo exista y sea el correcto (geometría y \topico{sigma\_hit}), y
 no de cuánto se dispersen las partículas antes.
 
-\begin{table}[t]
+\begin{table}[H]
 \centering\small
 \setlength{\tabcolsep}{3.5pt}
 \resizebox{\columnwidth}{!}{%
@@ -151,116 +152,115 @@ umbral remuestreo (0,5) & 0,1 / 0,9 & 4,9 / 3,9 & 93,3 / 94,4 \\
 \end{table}
 
 \pregunta{2}{¿Tuvieron que hacer un proceso de tuneo de parámetros?}
-Sí, en dos etapas. La configuración base salió del desarrollo. Lo que ya
-teníamos medido lo reutilizamos: los alphas del modelo de movimiento mecanum, la probabilidad de
-lectura aleatoria ($z_\text{rand}=0{,}1$) y el umbral de remuestreo (0,5) son los valores que habíamos
-elegido al ajustar el filtro de partículas del TP parcial sobre el mismo tipo de datos. La
-actualización solo cuando el robot se mueve la tomamos de GMapping. El resto (\topico{sigma\_hit},
-el templado, la ventana de matching, los log-odds) lo elegimos a mano y lo fuimos corrigiendo según
-lo que fallaba. Primero lo probamos en un laberinto sintético sin ROS con odometría que deriva, donde
-el SLAM terminó a 4~cm de la pose real contra 78~cm de la odometría. Después lo probamos en la
-simulación, mirando en RViz el camino estimado contra el real. Las modificaciones al filtro vainilla
-salieron de esa etapa, y la ablación de la Tabla~\ref{tab:ablacion} confirma después cuánto aporta
-cada una. Después hicimos
-el barrido sistemático de la pregunta~1 con un criterio explícito: ATE contra la verdad, precisión y \emph{recall} del mapa y celdas fantasma,
-y como restricción, que el costo entre en tiempo real. El barrido mostró que la configuración final
-no es el óptimo, porque \topico{sigma\_hit} de 0,03--0,05 da 1,9--2,4~cm contra 3,9~cm. Un rango de 12~m
-baja el ATE a 2,1~cm pero agrega 208 fantasmas y cuesta 50\,\% más por actualización, así que 6~m es
-un compromiso razonable. Para el robot real cambiamos \topico{l\_free} y \topico{max\_map\_range}
-(ver Dificultades).
+Sí, en dos etapas. La configuración base salió del desarrollo. Lo que ya estaba medido se
+reutilizó: los alphas del modelo de movimiento mecanum, la probabilidad de lectura aleatoria
+($z_\text{rand}=0{,}1$) y el umbral de remuestreo (0,5) son los valores que se habían elegido al
+ajustar el filtro de partículas del TP parcial sobre el mismo tipo de datos. La actualización solo
+cuando el robot se mueve se tomó de GMapping. El resto (\topico{sigma\_hit}, el templado, la ventana
+de matching, los log-odds) se eligió a mano y se fue corrigiendo según lo que fallaba. Primero se
+probó en un laberinto sintético sin ROS con odometría que deriva, donde el SLAM terminó a 4~cm de la
+pose real contra 78~cm de la odometría. Después se probó en la simulación, mirando en RViz el camino
+estimado contra el real. Las modificaciones al filtro vainilla salieron de esa etapa, y la ablación
+de la Tabla~\ref{tab:ablacion} confirmó después cuánto aporta cada una. Luego se hizo el barrido
+sistemático de la pregunta~1 con un criterio explícito (ATE contra la verdad, precisión y
+\emph{recall} del mapa y celdas fantasma) y con la restricción de que el costo entrara en tiempo
+real. El barrido mostró que la configuración final no es el óptimo, porque \topico{sigma\_hit} de
+0,03--0,05 dio 1,9--2,4~cm contra 3,9~cm. Un rango de 12~m bajó el ATE a 2,1~cm pero agregó 208
+fantasmas y costó 50\,\% más por actualización, así que 6~m resultó un compromiso razonable. Para el
+robot real se cambiaron \topico{l\_free} y \topico{max\_map\_range} (ver Dificultades).
 
 \pregunta{3}{¿Al momento de hacer el mapeo, observaron alguna dependencia entre el recorrido que
 tomaban o la velocidad a la que avanzaban y el resultado del mapa?}
-El \textbf{recorrido} es lo que más importa, porque lo que el robot no ve no queda en el mapa, y el primer
-mapa del café quedó sin el muro sur por eso. En el aula el remapeo que funcionó fue pasar despacio
-a 1--1,5~m de cada isla de bancos y girar 360\grado{} en el lugar. Los \textbf{giros} son más
-difíciles que las rectas. El error de yaw de la odometría por tramo es de 1,6\grado{} girando contra
-0,6\grado{} en recta, y el error del SLAM sube de 3,7 a 4,4~cm. Sobre la \textbf{velocidad},
-emulamos recorrer el bag 2, 3, 5 y 8 veces más rápido descartando scans, y el ATE quedó entre 3,5 y
-4,3~cm y la precisión entre 94 y 95\,\%, sin tendencia. Esto es una emulación (menos scans por
-metro), no una corrida real a más velocidad, así que no modela el deslizamiento ni la distorsión del scan.
-En la práctica manejamos despacio ($\le$0,2~m/s), porque a 0,5~m/s el robot simulado llegó a volcar
-y el error de la odometría crece con la velocidad.
+El \textbf{recorrido} fue lo que más importó, porque lo que el robot no ve no queda en el mapa, y por
+eso el primer mapa del café quedó sin el muro sur. En el aula, el remapeo que funcionó fue pasar
+despacio a 1--1,5~m de cada isla de bancos y girar 360\grado{} en el lugar. Los \textbf{giros}
+resultaron más difíciles que las rectas. El error de yaw de la odometría por tramo fue de
+1,6\grado{} girando contra 0,6\grado{} en recta, y el error del SLAM subió de 3,7 a 4,4~cm. Sobre la
+\textbf{velocidad}, se emuló recorrer el bag 2, 3, 5 y 8 veces más rápido descartando scans, y el ATE
+quedó entre 3,5 y 4,3~cm y la precisión entre 94 y 95\,\%, sin tendencia. Esto fue una emulación
+(menos scans por metro), no una corrida real a más velocidad, así que no modela el deslizamiento ni
+la distorsión del scan. En la práctica se manejó despacio ($\le$0,2~m/s), porque a 0,5~m/s el robot
+simulado llegó a volcar y el error de la odometría crece con la velocidad.
 
 \pregunta{4}{¿Qué fuentes de error tuvieron mayor impacto en la calidad del mapa: la odometría, el
 sensor o el propio algoritmo de SLAM? ¿Cómo lo determinaron?}
-El \textbf{sensor}. Lo determinamos aislando cada fuente sobre el mismo bag. Reemplazar la odometría
-por la verdad de terreno no mejora nada (4,3~cm contra 3,9~cm de la base) y agregarle ruido extra
-tampoco empeora (3,6~cm). En cambio, sumar ruido gaussiano al rango del LIDAR degrada mucho, a 6,8~cm
-con $\sigma=3$~cm y a 32,6~cm con $\sigma=10$~cm (precisión 69\,\%, 668 fantasmas). La odometría por sí
-sola es pésima (ATE 2,5~m), pero el scan matching la corrige casi del todo, así que su error no
-llega al mapa; el del sensor sí, porque es justamente lo que se usa para corregir. El
-\textbf{algoritmo} pesa tanto como el sensor, ya que la versión vainilla con el mismo sensor y la misma
-odometría da 47,6~cm (Tabla~\ref{tab:ablacion}).
+El \textbf{sensor}. Se determinó aislando cada fuente sobre el mismo bag. Reemplazar la odometría
+por la verdad de terreno no mejoró nada (4,3~cm contra 3,9~cm de la base) y agregarle ruido extra
+tampoco empeoró el resultado (3,6~cm). En cambio, sumar ruido gaussiano al rango del LIDAR lo degradó
+mucho, a 6,8~cm con $\sigma=3$~cm y a 32,6~cm con $\sigma=10$~cm (precisión 69\,\%, 668 fantasmas). La
+odometría por sí sola es pésima (ATE 2,5~m), pero el scan matching la corrige casi del todo, así que
+su error no llega al mapa. El del sensor sí llega, porque es justamente lo que se usa para corregir.
+El \textbf{algoritmo} pesa tanto como el sensor, ya que la versión vainilla con el mismo sensor y la
+misma odometría dio 47,6~cm (Tabla~\ref{tab:ablacion}).
 
 \pregunta{5}{¿Qué ocurre si el robot vuelve a pasar por una zona que ya había recorrido? ¿El
 algoritmo logra corregir errores acumulados? ¿Corrige solo valores locales o también lejanos?}
 Al volver a una zona conocida, las partículas cuyo mapa coincide con el scan actual ganan peso y las
-demás desaparecen en el remuestreo. Para probarlo agregamos una deriva de yaw extra a la odometría
-(0,02 y 0,05~rad/s) y medimos el error en los tramos de revisita (tres, detectados con la trayectoria
-real). Con matching, el ATE queda en 4,1 y 4,8~cm y no aparece ningún fantasma a menos de 2~m de las
-zonas revisitadas, o sea que no se duplican paredes. La versión vainilla se va a 1,1 y 2,7~m con 23\grado{} y
-58\grado{} de error de yaw. En cuanto a lo lejano, en un RBPF cada partícula lleva su trayectoria y su mapa
-completos, así que cuando la revisita elige una partícula elige también \emph{toda su historia}, y
-en ese sentido la corrección alcanza zonas lejanas. Pero solo puede elegir entre las hipótesis que
-sobrevivieron; no hay una optimización que deforme hacia atrás un mapa ya mal construido, como en
-GraphSLAM. Con 30 partículas y lazos grandes la diversidad se pierde antes de cerrar el lazo. En
-nuestros recorridos el error se mantuvo acotado localmente todo el tiempo, así que no medimos
-directamente una corrección lejana.
+demás desaparecen en el remuestreo. Para probarlo se agregó una deriva de yaw extra a la odometría
+(0,02 y 0,05~rad/s) y se midió el error en los tramos de revisita (tres, detectados con la
+trayectoria real). Con matching, el ATE quedó en 4,1 y 4,8~cm y no apareció ningún fantasma a menos
+de 2~m de las zonas revisitadas, o sea que no se duplicaron paredes. La versión vainilla se fue a
+1,1 y 2,7~m con 23\grado{} y 58\grado{} de error de yaw. En cuanto a lo lejano, en un RBPF cada
+partícula lleva su trayectoria y su mapa completos, así que cuando la revisita elige una partícula
+elige también \emph{toda su historia}, y en ese sentido la corrección alcanza zonas lejanas. Pero solo
+puede elegir entre las hipótesis que sobrevivieron. No hay una optimización que deforme hacia atrás
+un mapa ya mal construido, como en GraphSLAM. Con 30 partículas y lazos grandes, la diversidad se
+pierde antes de cerrar el lazo. En los recorridos realizados el error se mantuvo acotado localmente
+todo el tiempo, así que no se midió directamente una corrección lejana.
 
 \pregunta{6}{¿Cómo afecta el tamaño de grillado al mapa resultante? ¿Afecta a la convergencia? ¿Se
 observan cosas para un grillado que para otro no?}
-Probamos celdas de 2,5, 5, 10 y 20~cm. Con 20~cm el ATE sube a 8,9~cm, la precisión cae a 70\,\% y
-hay 1092 celdas fantasma, porque las paredes se engordan y los detalles finos, como los postes de las
-mesas o los escalones de las paredes, se pierden o se funden. Con 10~cm el ATE es de 5,6~cm, todavía
-usable. Con 2,5~cm el mapa es más fino, pero aparecen 47 manchitas sueltas (ruido) y el \emph{recall}
-baja a 87\,\%, porque cada celda recibe menos impactos y tarda más en confirmarse. La convergencia del filtro
-también cambia, porque el campo de verosimilitud se arma sobre la grilla y las celdas gruesas lo hacen más
-chato y el matching se vuelve menos preciso (subir \topico{sigma\_hit} a 20~cm con grilla de 20~cm no
-lo arregla, da 8,8~cm). El costo escala con la cantidad de celdas (2028~ms por actualización con
-2,5~cm contra 86~ms con 20~cm). 5~cm es el mejor compromiso.
+Se probaron celdas de 2,5, 5, 10 y 20~cm. Con 20~cm el ATE subió a 8,9~cm, la precisión cayó a
+70\,\% y hubo 1092 celdas fantasma, porque las paredes se engordan y los detalles finos, como los
+postes de las mesas o los escalones de las paredes, se pierden o se funden. Con 10~cm el ATE fue de
+5,6~cm, todavía usable. Con 2,5~cm el mapa fue más fino, pero aparecieron 47 manchas sueltas (ruido)
+y el \emph{recall} bajó a 87\,\%, porque cada celda recibe menos impactos y tarda más en confirmarse.
+La convergencia del filtro también cambia, porque el campo de verosimilitud se arma sobre la grilla y
+las celdas gruesas lo hacen más chato, con lo que el matching se vuelve menos preciso (subir
+\topico{sigma\_hit} a 20~cm con grilla de 20~cm no lo arregló y dio 8,8~cm). El costo escala con la
+cantidad de celdas (2028~ms por actualización con 2,5~cm contra 86~ms con 20~cm). El mejor compromiso
+fue 5~cm.
 
 \pregunta{7}{¿Qué tan exigente a nivel cómputo es el método que eligieron? ¿Funcionaría en una
 computadora de menor capacidad?}
 El costo es lineal en la cantidad de partículas, unos 8~ms por partícula por actualización y
-1,44~MB de grilla por partícula (30$\times$30~m a 5~cm). La base (30 partículas) tarda 236~ms por
-actualización en un Apple M4 Pro (procesa el bag de 199~s en 52~s, factor de tiempo real 0,26) y
-423~ms en otra computadora, 1,8 veces más lenta. El 79\,\% del tiempo es integrar el scan en el mapa de cada
-partícula. Como las actualizaciones llegan a $\sim$1,1~Hz (solo al moverse), el presupuesto es de
-unos 900~ms. En una computadora más chica, como la del robot, funcionaría bajando partículas (con 5
-el ATE es el mismo, 3,6~cm, y cuesta 40~ms), usando 1 de cada 2--3 rayos para el mapa (24--39\,\%
-menos de costo, mismo error) o subiendo el umbral de movimiento (con 0,4~m el bag se procesa en
-18~s sin perder precisión).
+1,44~MB de grilla por partícula (30$\times$30~m a 5~cm). La base (30 partículas) tardó 236~ms por
+actualización en un Apple M4 Pro (procesó el bag de 199~s en 52~s, factor de tiempo real 0,26) y
+423~ms en otra computadora, 1,8 veces más lenta. El 79\,\% del tiempo se fue en integrar el scan en
+el mapa de cada partícula. Como las actualizaciones llegan a $\sim$1,1~Hz (solo al moverse), el
+presupuesto es de unos 900~ms. En una computadora más chica, como la del robot, funcionaría bajando
+partículas (con 5 el ATE fue el mismo, 3,6~cm, y costó 40~ms), usando 1 de cada 2--3 rayos para el
+mapa (24--39\,\% menos de costo, mismo error) o subiendo el umbral de movimiento (con 0,4~m el bag se
+procesó en 18~s sin perder precisión).
 
 \pregunta{8}{¿El método que eligieron es online u offline? ¿Qué beneficios tiene cada opción?}
 Es online. El filtro procesa cada scan cuando llega y en todo momento hay una pose y un mapa
 utilizables, que es lo que hace falta para explorar y navegar a la vez y para ver en RViz, mientras
-se maneja, qué zonas faltan recorrer. La contra es que
-cada decisión es definitiva, porque un error que el filtro no corrigió con sus partículas queda en el mapa,
-y el cómputo tiene que entrar en tiempo real. Un método offline (GraphSLAM sobre un bag grabado)
-puede optimizar toda la trayectoria con todas las mediciones a la vez, cerrar lazos grandes
-corrigiendo hacia atrás y gastar el tiempo que haga falta; a cambio, el mapa solo existe al final y
-si el recorrido no cubrió algo hay que volver a grabar. Nosotros aprovechamos las dos cosas, ya que el nodo
-es online y el mismo núcleo corrió offline sobre el bag para los experimentos, que así son
-reproducibles.
+se maneja, qué zonas falta recorrer. La contra es que cada decisión es definitiva, porque un error
+que el filtro no corrigió con sus partículas queda en el mapa, y el cómputo tiene que entrar en
+tiempo real. Un método offline (GraphSLAM sobre un bag grabado) puede optimizar toda la trayectoria
+con todas las mediciones a la vez, cerrar lazos grandes corrigiendo hacia atrás y gastar el tiempo
+que haga falta. A cambio, el mapa solo existe al final y, si el recorrido no cubrió algo, hay que
+volver a grabar. En este trabajo se aprovecharon las dos cosas, ya que el nodo es online y el mismo
+núcleo corrió offline sobre el bag para los experimentos, que así son reproducibles.
 
 \pregunta{9}{¿Funcionaría su método para otro tipo de robot como por ejemplo un cuadrúpedo? ¿Por
 qué? ¿En caso que haga falta, qué deberían modificar?}
-El filtro no depende de las ruedas, solo necesita una predicción de movimiento con su ruido y un scan 2D.
-Para un cuadrúpedo habría que cambiar tres cosas. (i) El \textbf{modelo de movimiento}. La odometría
-de patas desliza y tiene un ruido distinto, así que habría que reemplazar o reajustar los alphas
-(conviene fusionarla con la IMU o con odometría visual). (ii) El \textbf{scan}. El cuerpo cabecea y
-rola al caminar, y un LIDAR 2D inclinado mide el piso o pasa por arriba de los obstáculos; habría que
-compensar la actitud con la IMU (proyectar los rayos al plano horizontal) o descartar los scans muy
-inclinados. (iii) El \textbf{mapa}. Un cuadrúpedo puede subir escalones y pasar por arriba de cosas
-bajas, y una grilla 2D no representa eso. Como el scan matching tolera bien una odometría mala
-(pregunta~4), el punto (ii) es el más delicado.
+El filtro no depende de las ruedas. Solo necesita una predicción de movimiento con su ruido y un scan
+2D. Para un cuadrúpedo habría que cambiar tres cosas. (i) El \textbf{modelo de movimiento}. La
+odometría de patas desliza y tiene un ruido distinto, así que habría que reemplazar o reajustar los
+alphas (conviene fusionarla con la IMU o con odometría visual). (ii) El \textbf{scan}. El cuerpo
+cabecea y rola al caminar, y un LIDAR 2D inclinado mide el piso o pasa por arriba de los obstáculos.
+Habría que compensar la actitud con la IMU (proyectar los rayos al plano horizontal) o descartar los
+scans muy inclinados. (iii) El \textbf{mapa}. Un cuadrúpedo puede subir escalones y pasar por arriba
+de cosas bajas, y una grilla 2D no representa eso. Como el scan matching tolera bien una odometría
+mala (pregunta~4), el punto (ii) es el más delicado.
 
 \pregunta{10}{¿Qué tan ``fácil'' sería modificar su algoritmo para hacer un mapeo 3D (ignorando la
 etapa de tuneo de parámetros)?}
 Conceptualmente es directo (pose de 6 grados de libertad, grilla de vóxeles, modelo inverso del
 sensor sobre nubes de puntos), pero en la práctica no es fácil por la memoria y el cómputo, porque
-cada partícula lleva su propio mapa. Hoy cada mapa ocupa 1,44~MB; con 3~m de altura a 5~cm serían
+cada partícula lleva su propio mapa. Hoy cada mapa ocupa 1,44~MB. Con 3~m de altura a 5~cm serían
 60 capas, 86~MB por partícula y 2,6~GB para 30 partículas, y el scan matching pasaría de 3 a 6
 dimensiones con nubes de miles de puntos. Haría falta una estructura dispersa (octree, como OctoMap)
 compartida entre partículas, o cambiar de enfoque y localizar en 2D con el LIDAR y proyectar la

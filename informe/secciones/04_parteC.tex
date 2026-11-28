@@ -7,57 +7,58 @@
 
 \subsection{Del simulador al robot real}
 \paragraph{Mapa y medidas.} El mapa del aula se hizo con \topico{tpf\_slam} en vivo con los ajustes
-de \topico{slam\_real.yaml} (Sección~\ref{sec:parteA}). Medimos en el laboratorio el chasis
+de \topico{slam\_real.yaml} (Sección~\ref{sec:parteA}). En el laboratorio se midieron el chasis
 (24$\times$20~cm, radio de inflado 0,17~m), la altura de la lente al piso (11~cm), la de los conos
 (28~cm) y el campo de visión de la cámara (Orbbec Astra a 320$\times$240, $f_x=271{,}8$~px,
-o sea 61\grado). La posición de la cámara y la orientación del LIDAR (girado 180\grado) salen de las TF
-del robot; la del LIDAR la verificamos poniendo un cono adelante del robot, que aparece a
+o sea 61\grado). La posición de la cámara y la orientación del LIDAR (girado 180\grado) se tomaron de
+las TF del robot. La del LIDAR se verificó poniendo un cono adelante del robot, que apareció a
 $-179$\grado{} del cero del sensor.
 
 \paragraph{Zonas prohibidas.} El LIDAR mide a 11~cm del piso y de las dos islas de mesas solo ve
-las patas, así que entre pata y pata el mapa queda libre y A* metía al robot por debajo de las
-mesas, donde están las bases de las sillas, que el LIDAR tampoco ve. Marcamos las islas como
-polígonos prohibidos con 0,25~m de margen (Fig.~\ref{fig:zonas}); los usan el planificador y la
+las patas, así que entre pata y pata el mapa quedaba libre y A* metía al robot por debajo de las
+mesas, donde están las bases de las sillas, que el LIDAR tampoco ve. Se marcaron las islas como
+polígonos prohibidos con 0,25~m de margen (Fig.~\ref{fig:zonas}). Los usan el planificador y la
 misión, pero no la localización.
 
-\paragraph{Cambios en la navegación.} Respecto de la simulación: velocidades más bajas (0,15~m/s y
-0,6~rad/s, también para que la imagen no salga movida); un freno si no llega un \topico{/scan} en
-0,6~s, porque el Wi-Fi lo cortaba (ver pregunta~2); y, en el laboratorio, \emph{lookahead} de 0,6~m
-más un suavizado de la ruta de A*. Esto último porque el aula quedó girada unos 62\grado{} respecto
-de la grilla, y A* solo se mueve a 0\grado{} y 45\grado, así que cualquier tramo recto del aula salía
-como una escalera y el robot zigzagueaba. En el café no pasaba porque está alineado con la grilla.
+\paragraph{Cambios en la navegación.} Respecto de la simulación se hicieron tres cambios:
+velocidades más bajas (0,15~m/s y 0,6~rad/s, también para que la imagen no salga movida), un freno
+si no llega un \topico{/scan} en 0,6~s, porque el Wi-Fi lo cortaba (ver pregunta~2), y, en el
+laboratorio, un \emph{lookahead} de 0,6~m más un suavizado de la ruta de A*. Esto último se debió a
+que el aula quedó girada unos 62\grado{} respecto de la grilla, y A* solo se mueve a 0\grado{} y
+45\grado, así que cualquier tramo recto del aula salía como una escalera y el robot zigzagueaba. En
+el café no pasaba porque está alineado con la grilla.
 
-\begin{figure}[t]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\columnwidth]{parteC/mapa_aula_v2_zonas.png}
   \caption{Mapa del aula (\topico{mapa\_aula\_v2\_limpio}) con las dos islas de mesas marcadas
-  como zonas prohibidas. Naranja: ruta de A* sin zonas, que cruza por debajo de las mesas; verde:
-  con zonas.}
+  como zonas prohibidas. Naranja: ruta de A* sin zonas, que cruza por debajo de las mesas. Verde:
+  ruta con zonas.}
   \label{fig:zonas}
 \end{figure}
 
 \subsection{Método de navegación autónoma}
 El paquete \topico{tpf\_conos} agrega dos nodos sobre \topico{tpf\_nav}: un detector y una misión.
-La misión solo le manda objetivos a \topico{tpf\_nav}, que sigue siendo el único que mueve el robot;
-así la localización, la planificación, la evasión y los frenos de seguridad de la Parte~B valen
+La misión solo le manda objetivos a \topico{tpf\_nav}, que sigue siendo el único que mueve el robot.
+Así, la localización, la planificación, la evasión y los frenos de seguridad de la Parte~B valen
 también durante la búsqueda. Los giros para mirar alrededor también son objetivos (misma posición,
 otro ángulo).
 
-\paragraph{Detector.} Sobre cada imagen aplica un umbral HSV en las dos bandas del rojo (H$\le$8 o
-H$\ge$170, S$\ge$120, V$\ge$60), morfología y componentes conexas. Cada mancha pasa por filtros
+\paragraph{Detector.} Sobre cada imagen se aplica un umbral HSV en las dos bandas del rojo (H$\le$8
+o H$\ge$170, S$\ge$120, V$\ge$60), morfología y componentes conexas. Cada mancha pasa por filtros
 pensados para los distractores de la consigna: (i) forma de cono, porque el ancho arriba tiene que
-ser menos del 60\,\% del ancho abajo (los conos dan 0,2--0,35; cajas y mochilas, $\sim$1); (ii) el pie
-tiene que estar debajo del horizonte, o sea, apoyado en el piso; (iii) rechazo del naranja (si más del
-35\,\% de los píxeles saturados alrededor de la mancha son naranjas, se descarta, porque un cono naranja
-con sombra cae en parte en la banda del rojo). La distancia se estima con la intersección del pie con el
-piso (altura de la cámara conocida) combinada con el tamaño aparente (altura del cono conocida) y se
-corrige con el retorno del LIDAR en esa dirección. El resultado es una lista de conos en el marco del
-robot, con su incertidumbre.
+ser menos del 60\,\% del ancho abajo (los conos dan 0,2--0,35, y las cajas y mochilas, $\sim$1),
+(ii) el pie tiene que estar debajo del horizonte, o sea, apoyado en el piso, y (iii) rechazo del
+naranja (si más del 35\,\% de los píxeles saturados alrededor de la mancha son naranjas, se descarta,
+porque un cono naranja con sombra cae en parte en la banda del rojo). La distancia se estima con la
+intersección del pie con el piso (altura de la cámara conocida) combinada con el tamaño aparente
+(altura del cono conocida) y se corrige con el retorno del LIDAR en esa dirección. El resultado es
+una lista de conos en el marco del robot, con su incertidumbre.
 
 \paragraph{Rastreo.} Cada observación se lleva al mapa con la pose del instante de la imagen. Las
 observaciones cercanas se agrupan en hipótesis y una hipótesis se \emph{confirma} con al menos 3
 observaciones repartidas en 0,8~s o más. Se descartan las observaciones que caen dentro de una pared
-y los cuadros tomados mientras el robot gira rápido; las candidatas que deberían verse desde la pose
+y los cuadros tomados mientras el robot gira rápido. Las candidatas que deberían verse desde la pose
 actual y no se ven pierden puntos y se borran.
 
 \paragraph{Exploración.} Antes de ver un cono, la misión elige a dónde ir con un criterio de
@@ -66,9 +67,9 @@ y puntúa cada candidato (una grilla de puntos libres y alcanzables cada 0,8~m) 
 \[
 \text{ganancia} = \frac{\text{m}^2 \text{ visibles sin mirar}}{\text{camino} + \text{costo de giro}},
 \]
-donde el camino es la distancia por el mapa hasta el candidato. En el punto elegido el robot gira solo hacia los sectores que todavía tienen algo sin ver, con una
-pausa en cada uno para que lleguen imágenes. La exploración termina cuando no queda piso sin mirar
-alcanzable (pregunta~3).
+donde el camino es la distancia por el mapa hasta el candidato. En el punto elegido el robot gira
+solo hacia los sectores que todavía tienen algo sin ver, con una pausa en cada uno para que lleguen
+imágenes. La exploración termina cuando no queda piso sin mirar alcanzable (pregunta~3).
 
 \paragraph{Aproximación y paredes con huecos.} Al confirmar un cono se generan puntos de
 aproximación a 0,55, 0,75 y 1,0~m a su alrededor, libres, fuera de las zonas prohibidas y con línea de
@@ -78,60 +79,71 @@ Si \topico{tpf\_nav} responde inalcanzable, se prueba el siguiente punto. Los es
 \topico{MIRANDO}, \topico{EXPLORANDO}, \topico{YENDO\_A\_PUNTO}, \topico{YENDO\_A\_CONO},
 \topico{EN\_CONO} y \topico{TERMINADO}.
 
-\paragraph{Validación en simulación.} En macOS Gazebo no renderiza la cámara, así que probamos la
-misión con un detector simulado que usa la pose real y modela el campo de visión, la oclusión por
-paredes, detecciones perdidas, ruido, confusión con el naranja y falsos positivos. En el escenario
-con una pared con un hueco de 0,30~m (la cámara ve a través, el robot no pasa) y conos naranjas y
-azules de distractores, el robot vio el cono rojo por el hueco a los 23~s y fue rodeando la pared
-(6,6~m de camino contra 4,0~m en línea recta). Llegó a los 68~s, a 0,70~m del cono, sin ir nunca a un
-distractor. Buscando todos los conos, exploró el 92\,\% del piso en 845~s y terminó porque no
-quedaba nada sin ver alcanzable.
+\paragraph{Validación en simulación.} En macOS Gazebo no renderiza la cámara, así que la misión se
+probó con un detector simulado que usa la pose real y modela el campo de visión, la oclusión por
+paredes, las detecciones perdidas, el ruido, la confusión con el naranja y los falsos positivos. En
+el escenario con una pared con un hueco de 0,30~m (la cámara ve a través, el robot no pasa) y conos
+naranjas y azules de distractores, el robot vio el cono rojo por el hueco a los 23~s y fue rodeando
+la pared (6,6~m de camino contra 4,0~m en línea recta). Llegó a los 68~s, a 0,70~m del cono, sin ir
+nunca a un distractor. Buscando todos los conos, exploró el 92\,\% del piso en 845~s y terminó porque
+no quedaba nada sin ver alcanzable.
 
 \subsection{Resultados en el robot real}
-\paragraph{Cuatro días de laboratorio.} El \textbf{17/11} medimos el robot, grabamos un rosbag de
-22~min con conos de todos los colores y mapeamos el aula (dos veces, porque el primer mapa perdía las patas
-de los bancos, ver Sección~\ref{sec:parteA}). El \textbf{18/11} funcionaron sobre el robot la
-localización con el mapa propio, la navegación a objetivos dados en RViz y la evasión de una persona
-parada adelante del robot (frenó, giró y la rodeó), pero la misión no arrancó. El launch de la
-misión no abría RViz (sus argumentos pisaban los del launch de navegación), sin RViz no se podía dar
-la pose inicial y, por el mismo motivo, el detector leía la configuración equivocada. El
-\textbf{19/11}, ya corregido eso, la misión arrancó y apareció el problema que marcó el resto del
-trabajo. Con el detector recibiendo la imagen sin comprimir por Wi-Fi, el \topico{/scan} dejaba de
-llegar y \topico{tpf\_nav} quedaba frenado por seguridad. El \textbf{20/11} corrimos la misión
-completa 17 veces, a la mañana con la red del laboratorio y a la tarde con otra red Wi-Fi.
+\paragraph{Desarrollo en el laboratorio.} El trabajo con el robot real se hizo en cuatro visitas
+al laboratorio. Primero se midió el robot, se grabó un rosbag de 22~min con conos de todos los
+colores y se mapeó el aula (dos veces, porque el primer mapa perdía las patas de los bancos, ver
+Sección~\ref{sec:parteA}). Sobre el robot funcionaron la localización con el mapa propio, la
+navegación a objetivos dados en RViz y la evasión de una persona parada adelante del robot (frenó,
+giró y la rodeó), pero al principio la misión no arrancaba. El launch de la misión no abría RViz
+(sus argumentos pisaban los del launch de navegación). Sin RViz no se podía dar la pose inicial y,
+por el mismo motivo, el detector leía la configuración equivocada. Una vez corregido eso, la misión
+arrancó y apareció el problema que marcó el resto del trabajo: con el detector recibiendo la imagen
+sin comprimir por Wi-Fi, el \topico{/scan} dejaba de llegar y \topico{tpf\_nav} quedaba frenado por
+seguridad. Por último, la misión completa se corrió 17 veces en dos configuraciones: primero con la
+red del laboratorio y después con otra red Wi-Fi.
 
-\paragraph{20/11 a la mañana, cámara bajo demanda.} Con la red del laboratorio, el detector escuchando
-la imagen todo el tiempo recibía unos 0,3 cuadros/s y el \topico{/scan} se cortaba; al cortar el
-detector volvía a 7,6~Hz. Como no estaba permitido entrar al robot por ssh para correr ahí el
-detector, y el driver de la cámara lee los cuadros por segundo solo al arrancar, la solución tuvo que
-ser de nuestro lado. El detector se suscribe a la imagen \emph{solo en las pausas de mirar}, con el
-robot quieto, en ventanas de 2~s abierta y 3~s cerrada para que el enlace se vacíe. Con la cámara
-abierta 1,6~s llegaron 8 cuadros y el \topico{/scan} siguió bien; abierta 30~s llegaron 4 y el
-\topico{/scan} tardó 26~s en volver. Aun así, en las corridas de la mañana el \topico{/scan} promedió
-3,9--6,6~Hz con 2 a 9 cortes de más de 2~s por corrida, de hasta 29~s
-(Tabla~\ref{tab:real}). En 3 de las 7 corridas que arrancaron el robot llegó al cono rojo. En
-\topico{mision2} lo vio en el giro inicial y llegó a los 55~s; en \topico{mision9} y
-\topico{mision10} no se veía desde el inicio, así que barrió, fue a un punto de observación, lo vio y
-llegó (190 y 249~s, 8 y 9,5~m recorridos; Fig.~\ref{fig:trayreal}).
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{parteC/trayectorias_real.png}
+  \caption{Trayectorias estimadas por la localización en las corridas de la misión que llegaron a un
+  cono y tienen bag, sobre \topico{mapa\_aula\_v2\_limpio}. Círculo: inicio. Triángulo: cono
+  estimado. Cuadrado: pose de llegada. \topico{mision9} y \topico{mision10} (red del laboratorio) tenían un
+  cono que no se veía desde el inicio, y \topico{mision\_red2\_*} (otra red), dos conos.}
+  \label{fig:trayreal}
+\end{figure*}
 
-\paragraph{20/11 a la tarde, otra red.} Con una red Wi-Fi aparte, el \topico{/scan} se mantuvo a
-7,5~Hz \emph{con la cámara abierta todo el tiempo}, sin ningún corte de más de 2~s. Corrimos con la
-cámara siempre abierta y buscando todos los conos (\topico{buscar\_todos:=true}). En 5 de las 6
-corridas que arrancaron llegó al menos a un cono, y en 4 llegó a los dos conos rojos que había, al
-primero a los 21--75~s y al segundo a los 50--168~s. Con \topico{buscar\_todos} la misión no sabe
-cuántos conos hay y sigue explorando después del último, así que la cortamos a mano al llegar al
-segundo. La traba de estas corridas fue la llegada. En \topico{mision\_red2\_6} el robot quedó
+\paragraph{Red del laboratorio: cámara bajo demanda.} Si el detector escuchaba la imagen todo el
+tiempo, recibía unos 0,3 cuadros/s y el \topico{/scan} se cortaba. Al
+cortar el detector, el \topico{/scan} volvía a 7,6~Hz. Como no estaba permitido entrar al robot por
+ssh para correr ahí el detector, y el driver de la cámara lee los cuadros por segundo solo al
+arrancar, la solución tuvo que ser del lado de la computadora. Se hizo que el detector se suscribiera
+a la imagen \emph{solo en las pausas de mirar}, con el robot quieto, en ventanas de 2~s abierta y
+3~s cerrada para que el enlace se vaciara. Con la cámara abierta 1,6~s llegaron 8 cuadros y el
+\topico{/scan} siguió bien. Abierta 30~s, llegaron 4 y el \topico{/scan} tardó 26~s en volver. Aun
+así, en estas corridas el \topico{/scan} promedió 3,9--6,6~Hz con 2 a 9 cortes de más de
+2~s por corrida, de hasta 29~s (Tabla~\ref{tab:real}). En 3 de las 7 corridas que arrancaron el robot
+llegó al cono rojo. En \topico{mision2} lo vio en el giro inicial y llegó a los 55~s. En
+\topico{mision9} y \topico{mision10} no se veía desde el inicio, así que barrió, fue a un punto de
+observación, lo vio y llegó (190 y 249~s, 8 y 9,5~m recorridos, Fig.~\ref{fig:trayreal}).
+
+\paragraph{Otra red Wi-Fi: cámara siempre abierta.} En una red Wi-Fi aparte, el \topico{/scan} se mantuvo a
+7,5~Hz \emph{con la cámara abierta todo el tiempo}, sin ningún corte de más de 2~s. En estas corridas,
+además, se buscaron todos los conos (\topico{buscar\_todos:=true}). En 5 de las 6
+corridas que arrancaron el robot llegó al menos a un cono, y en 4 llegó a los dos conos rojos que
+había, al primero a los 21--75~s y al segundo a los 50--168~s. Con \topico{buscar\_todos} la misión
+no sabe cuántos conos hay y sigue explorando después del último, así que se cortó a mano al llegar
+al segundo. La traba de estas corridas fue la llegada. En \topico{mision\_red2\_6} el robot quedó
 evadiendo el segundo cono (210 entradas a \topico{EVADIENDO}) hasta que la misión lo dio por
 alcanzado por atasco, y en \topico{mision\_red2\_7} pasó lo mismo con el primero (ver ``La
 aproximación final'').
 
-\begin{table}[t]
+\begin{table}[H]
 \centering\small
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}lcc@{}}
 \toprule
- & Mañana & Tarde \\
- & (red del labo) & (otra red) \\
+ & Red del & Otra \\
+ & laboratorio & red Wi-Fi \\
 \midrule
 Cámara & bajo demanda & siempre abierta \\
 Corridas que arrancaron & 7 de 10 & 6 de 7 \\
@@ -144,167 +156,163 @@ Cortes de \topico{/scan} $>$2~s & 2--9 (máx.\ 29~s) & 0 \\
 Distancia final al cono (m) & 0,53--0,68 & 0,45--0,69 \\
 \bottomrule
 \end{tabular}
-\caption{Misión en el robot real, 20/11. Mismo código en los dos turnos; la mañana con la cámara
-bajo demanda por el ancho de banda. Sin la cámara, el \topico{/scan} llega a 7,4--7,6~Hz. La distancia final es
-al cono \emph{estimado}. Las corridas que no arrancaron dejaron el log vacío.}
+\caption{Misión en el robot real. Mismo código con las dos redes, con la cámara bajo demanda en la
+red del laboratorio por el ancho de banda. Sin la cámara, el \topico{/scan} llega a 7,4--7,6~Hz. La distancia
+final es al cono \emph{estimado}. Las corridas que no arrancaron dejaron el log vacío.}
 \label{tab:real}
 \end{table}
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{parteC/trayectorias_real.png}
-  \caption{Trayectorias estimadas por la localización en las corridas del 20/11 que llegaron a un
-  cono y tienen bag, sobre \topico{mapa\_aula\_v2\_limpio}. Círculo: inicio; triángulo: cono
-  estimado; cuadrado: pose de llegada. \topico{mision9} y \topico{mision10} (mañana) tenían un cono que no
-  se veía desde el inicio, y \topico{mision\_red2\_*} (tarde), dos conos.}
-  \label{fig:trayreal}
-\end{figure*}
-
-\paragraph{Robustez de la localización.} En el aula no hay verdad de terreno, así que la evaluamos
-con los bags de las 9 corridas que se movieron (5 de la mañana y 4 de la tarde; sin imágenes, solo la
-pose del filtro, la odometría y el \topico{/scan}). Medimos cuatro cosas.
+\paragraph{Robustez de la localización.} En el aula no hay verdad de terreno, así que la
+localización se evaluó con los bags de las 9 corridas que se movieron (5 con la red del laboratorio
+y 4 con la otra red). Los bags no tienen imágenes, solo la pose del filtro, la odometría y el \topico{/scan}. Se
+midieron cuatro cosas.
 (i) \emph{Qué tan bien explica el mapa lo que ve el LIDAR}. Poniendo cada scan en el mapa con la pose
 estimada, la mediana de rayos que caen a menos de 15~cm de una celda ocupada fue de 80--90\,\% por
-corrida a la mañana y de 63--70\,\% a la tarde. La diferencia es de la zona, no del filtro. A la
-mañana el robot anduvo junto a la pared larga del aula, y a la tarde por el pasillo de la izquierda,
+corrida con la red del laboratorio y de 63--70\,\% con la otra red. La diferencia se debe a la zona,
+no al filtro. En las primeras corridas el robot anduvo junto a la pared larga del aula, y en las
+segundas por el pasillo de la izquierda,
 entre una isla de mesas y las mesas chicas del costado, donde lo que ve el LIDAR son sobre todo patas
 sueltas.
-(ii) \emph{Si el filtro estaba donde el mapa dice}. Para unos 40 scans por corrida buscamos, a
+(ii) \emph{Si el filtro estaba donde el mapa dice}. Para unos 40 scans por corrida se buscó, a
 $\pm$30~cm y $\pm$12\grado{} de la pose estimada, la pose que más rayos explica. Quedó a 5--18~cm
-(mediana por corrida) y 0--4\grado{} de la del filtro, y explica solo 1 a 11 puntos más; a la tarde ni
-esa pose pasa del 78\,\%, lo que confirma que lo que falta son objetos que el mapa no tiene
+(mediana por corrida) y 0--4\grado{} de la del filtro, y explicó solo 1 a 11 puntos más. En las corridas
+con la otra red, ni esa pose pasó del 78\,\%, lo que confirma que lo que falta son objetos que el mapa no tiene
 (personas, sillas, patas finas) y no un error de localización. Esos 5--18~cm son una cota del error
 contra el mapa, no contra la verdad.
-(iii) \emph{El deslizamiento}. En los tramos rectos de la mañana la odometría y el filtro coinciden
-(0,14--0,15~m/s la odometría y 0,13--0,17~m/s el filtro), pero la misión gira mucho (hasta 3900\grado{} en una corrida, por los barridos de la cámara) y
-en los giros la base mecanum desliza, y al final de cada corrida la orientación de la odometría estaba
-corrida entre 8\grado{} y 164\grado{} respecto de la del filtro, que la fue corrigiendo sin perderse.
-(iv) \emph{Los cortes del \topico{/scan}} (solo a la mañana). En los 29 cortes de más de 2~s desde que
-el robot empezó a moverse, el robot
-no se movió (como máximo 7~cm, gracias al freno de 0,6~s), y al volver el scan la pose estimada saltó
-como máximo 7~cm y 5\grado. No pudimos medir el desvío de la nube porque el tópico que lo publica no se
-grabó. (El script es \topico{resultados\_experimentos/\allowbreak parteC/\allowbreak real/\allowbreak analisis\_filtro.py}.)
+(iii) \emph{El deslizamiento}. En los tramos rectos de las corridas con la red del
+laboratorio, la odometría y el filtro coincidieron (0,14--0,15~m/s la odometría y 0,13--0,17~m/s el filtro), pero la misión gira mucho
+(hasta 3900\grado{} en una corrida, por los barridos de la cámara) y en los giros la base mecanum
+desliza. Al final de cada corrida, la orientación de la odometría estaba corrida entre 8\grado{} y
+164\grado{} respecto de la del filtro, que la fue corrigiendo sin perderse.
+(iv) \emph{Los cortes del \topico{/scan}} (solo con la red del laboratorio). En los 29 cortes de más de 2~s desde
+que el robot empezó a moverse, el robot casi no se movió (como máximo 7~cm, gracias al freno de
+0,6~s), y al volver el scan la pose estimada saltó como máximo 7~cm y 5\grado. No se pudo medir el
+desvío de la nube porque el tópico que lo publica no se grabó. (El script es
+\topico{resultados\_experimentos/\allowbreak parteC/\allowbreak real/\allowbreak analisis\_filtro.py}.)
 
-\paragraph{La aproximación final.} La traba que más nos costó, aparte de la red, fue la llegada al
+\paragraph{La aproximación final.} La traba que más costó, aparte de la red, fue la llegada al
 cono. En \topico{mision8} el robot confirmó el cono pero estuvo 2,5~min a 0,55--0,6~m de él sin
-llegar, con 8 reintentos de aproximación y 222 entradas a \topico{EVADIENDO}. El LIDAR ve el cono como un
-obstáculo que no está en el mapa, así que la evasión de \topico{tpf\_nav} no dejaba acercarse. Lo
-resolvimos en dos niveles: \topico{tpf\_nav} ignora los retornos a menos de 0,35~m del cono objetivo
-(la misión le publica su posición), y la misión da el cono por alcanzado si el robot está a menos de
-0,43~m (\topico{llegada\_cerca}) o si \topico{tpf\_nav} se traba a menos de 0,8~m
-(\topico{llegada\_atasco}, que hizo falta en 2 llegadas de la tarde). La distancia objetivo
-(\topico{standoff}) también se ajustó en el lab. Con 0,55~m el robot quedaba lejos y con 0,35~m tan
-cerca que después no podía rodear el cono para ir al siguiente; quedó en 0,40~m. Además, el primer
-tramo iba a tirones porque arrancaba antes de que convergiera la localización, así que la misión
-espera 5~s antes de moverse. Con todo esto, el robot terminó a 0,45--0,69~m del cono
-\emph{estimado}. No tenemos la posición real del cono, porque no la medimos en el aula, y la estimación se
-fue corrigiendo 0,1--0,2~m a medida que el robot se acercaba, así que el error real de llegada no lo
-conocemos.
+llegar, con 8 reintentos de aproximación y 222 entradas a \topico{EVADIENDO}. El LIDAR ve el cono
+como un obstáculo que no está en el mapa, así que la evasión de \topico{tpf\_nav} no lo dejaba
+acercarse. Se resolvió en dos niveles: \topico{tpf\_nav} ignora los retornos a menos de 0,35~m del
+cono objetivo (la misión le publica su posición), y la misión da el cono por alcanzado si el robot
+está a menos de 0,43~m (\topico{llegada\_cerca}) o si \topico{tpf\_nav} se traba a menos de 0,8~m
+(\topico{llegada\_atasco}, que hizo falta en 2 llegadas con la otra red). La distancia objetivo
+(\topico{standoff}) también se ajustó en el laboratorio. Con 0,55~m el robot quedaba lejos y con
+0,35~m tan cerca que después no podía rodear el cono para ir al siguiente, así que quedó en 0,40~m.
+Además, el primer tramo iba a tirones porque arrancaba antes de que convergiera la localización, por
+lo que se agregó una espera de 5~s antes de moverse. Con todo esto, el robot terminó a 0,45--0,69~m
+del cono \emph{estimado}. La posición real del cono no se midió en el aula, y la estimación se fue
+corrigiendo 0,1--0,2~m a medida que el robot se acercaba, así que el error real de llegada no se
+conoce.
 
 \paragraph{Distractores.} En cada corrida había 1 o 2 conos rojos y entre 3 y 5 conos azules. La
-misión siempre fue a un cono rojo y nunca llegó a uno azul (lo vimos en el aula; los logs no
-guardan el color de lo detectado).
+misión siempre fue a un cono rojo y nunca llegó a uno azul (esto se observó en el aula, porque los
+logs no guardan el color de lo detectado).
 
-\paragraph{El cono visto por un hueco.} Este caso solo lo validamos en la simulación. En las visitas
-al laboratorio decidimos no pasar a las misiones más complejas hasta que la más simple (encontrar un
-cono en el aula y llegar hasta él) funcionara bien. Por eso en cada visita volvimos a probar esa misma
-misión, buscando qué la hacía fallar, hasta encontrar que el problema era el ancho de banda de la
-cámara (ver Dificultades). La prueba con la pared con huecos quedó para después de resolver eso, y no
-llegamos a hacerla en el aula.
+\paragraph{El cono visto por un hueco.} Este caso solo se validó en la simulación. En las visitas
+al laboratorio se decidió no pasar a las misiones más complejas hasta que la más simple (encontrar un
+cono en el aula y llegar hasta él) funcionara bien. Por eso, en cada visita se volvió a probar esa
+misma misión, buscando qué la hacía fallar, hasta encontrar que el problema era el ancho de banda de
+la cámara (ver Dificultades). La prueba con la pared con huecos quedó para después de resolver eso,
+y no se llegó a hacer en el aula.
 
-En la simulación lo probamos en dos escenarios con una pared de 0,60~m de alto y un hueco de 0,30~m,
+En la simulación se probó en dos escenarios con una pared de 0,60~m de alto y un hueco de 0,30~m,
 por el que la cámara ve pero el robot no pasa, con conos naranjas y azules como distractores. En
-\topico{huecos} el cono no se ve desde el inicio (el caso descrito en ``Validación en simulación'').
-En \topico{hueco\_frente} el robot arranca mirando el cono por el hueco. Lo confirma a los 1,2~s, elige
-un punto de aproximación del otro lado de la pared a 7,3~m de camino (en línea recta el cono está a
-2,6~m) y llega a los 53~s, a 0,57~m del cono real. En los dos casos el robot nunca intentó pasar por el
-hueco ni fue a un distractor.
+\topico{huecos} el cono no se veía desde el inicio (el caso descrito en ``Validación en simulación'').
+En \topico{hueco\_frente} el robot arrancó mirando el cono por el hueco. Lo confirmó a los 1,2~s,
+eligió un punto de aproximación del otro lado de la pared a 7,3~m de camino (en línea recta el cono
+estaba a 2,6~m) y llegó a los 53~s, a 0,57~m del cono real. En los dos casos el robot nunca intentó
+pasar por el hueco ni fue a un distractor.
 
-Creemos que estos resultados valen para el robot real porque las piezas que intervienen ya funcionaron
-en el aula. El detector es el mismo y no dio falsos positivos (pregunta~1), y la misión, la
-planificación y la localización son el mismo código que llegó a los conos el 20/11. La diferencia es
-que en el aula la madera no estaría en el mapa (en la simulación la pared sí estaba). La misión mandaría
-al robot en línea recta y quien rodearía la madera sería la evasión de \topico{tpf\_nav} con el LIDAR,
-que el 18/11 ya esquivó en el aula obstáculos que no estaban en el mapa. Para eso hacen falta dos
-condiciones: que a la altura del LIDAR (11~cm) la madera sea sólida o tenga huecos de menos de unos
-50~cm, porque A* agranda cada obstáculo 0,25~m por lado y así los cierra; y que el cono quede a 0,8~m o
-más de la madera, porque la misión da el cono por alcanzado a menos de 0,43~m y \topico{tpf\_nav}
-ignora los retornos a menos de 0,35~m del cono.
+Se considera que estos resultados valen para el robot real porque las piezas que intervienen ya
+funcionaron en el aula. El detector es el mismo y no dio falsos positivos (pregunta~1), y la misión,
+la planificación y la localización son el mismo código que llegó a los conos en el aula. La diferencia
+es que en el aula la madera no estaría en el mapa (en la simulación la pared sí estaba). La misión
+mandaría al robot en línea recta y quien rodearía la madera sería la evasión de \topico{tpf\_nav} con
+el LIDAR, que ya esquivó en el aula obstáculos que no estaban en el mapa. Para eso hacen
+falta dos condiciones. La primera es que, a la altura del LIDAR (11~cm), la madera sea sólida o tenga
+huecos de menos de unos 50~cm, porque A* agranda cada obstáculo 0,25~m por lado y así los cierra. La
+segunda es que el cono quede a 0,8~m o más de la madera, porque la misión da el cono por alcanzado a
+menos de 0,43~m y \topico{tpf\_nav} ignora los retornos a menos de 0,35~m del cono.
 
 El plan para el aula (\topico{tpf\_conos/docs/guia\_lab\_3.md}) era poner la madera a 1,5--2,5~m del
-robot, con lugar libre a los costados y el cono 0,8~m detrás de un hueco, y después (1) verificar en RViz que el LIDAR
-ve la madera como una línea continua; (2) probar la evasión sola, con un objetivo detrás de la madera;
-y (3) correr la misión hasta tres veces, con bag y video, anotando en qué componente fallaba si no
-llegaba.
+robot, con lugar libre a los costados y el cono 0,8~m detrás de un hueco, y después (1) verificar en
+RViz que el LIDAR viera la madera como una línea continua, (2) probar la evasión sola, con un
+objetivo detrás de la madera, y (3) correr la misión hasta tres veces, con bag y video, anotando en
+qué componente fallaba si no llegaba.
 
 \paragraph{Videos.} Los videos del robot real buscando un cono y navegando hasta él están en
 \href{https://drive.google.com/drive/folders/105K3T7dQTfZUjLglShZKsYe-Iq9eZnZX}{esta carpeta de Drive}\footnote{\url{https://drive.google.com/drive/folders/105K3T7dQTfZUjLglShZKsYe-Iq9eZnZX}}.
 
 \subsection{Dificultades}
-\paragraph{El ancho de banda de la cámara, en cinco intentos.} Fue el problema que atravesó los
-cuatro días, y lo fuimos atacando a medida que entendíamos su alcance:
+\paragraph{El ancho de banda de la cámara, en cinco intentos.} Fue el problema que atravesó todas
+las visitas al laboratorio, y se fue atacando a medida que se entendía su alcance:
 \begin{enumerate}[nosep,leftmargin=*]
-\item \textbf{17/11, el rosbag.} Grabando la cámara desde la computadora del laboratorio, imagen y
-scan se cortaban juntos. Grabamos sin RViz ni nada más suscripto a la imagen, moviendo el robot despacio
-y quedándonos unos 5~s quietos en cada posición, para que en algún momento llegaran cuadros. Quedaron
-941 imágenes en 22~min ($\sim$0,7~Hz).
-\item \textbf{18/11, el freno.} Si dejaba de llegar el scan, \topico{tpf\_nav} seguía navegando
-solo con la odometría. Agregamos el freno por \topico{/scan} viejo (0,6~s), para que el robot no navegue a ciegas.
-\item \textbf{19/11, el detector en el robot.} Con la misión andando, el robot quedaba frenado
-casi todo el tiempo. Preparamos correr el detector en la computadora del robot y mandar por Wi-Fi solo
-las detecciones, y como plan~B un nodo que reenviara la imagen a 2~Hz desde el robot. No se pudieron
-usar porque no estaba permitido entrar al robot por ssh. Tampoco se podía bajar la frecuencia de la cámara,
-porque el driver la lee solo al arrancar.
-\item \textbf{20/11 a la mañana, la cámara bajo demanda.} Con lo único que controlábamos (cuándo
-escucha la imagen nuestro detector) la abrimos solo en las pausas de mirar, en ventanas cortas. Así la
-misión llegó al cono, pero lenta, porque el \topico{/scan} siguió cortándose hasta 29~s.
-\item \textbf{20/11 a la tarde, otra red.} Nos conectaron a una red Wi-Fi aparte, y con ella el
-problema desapareció sin cambiar el código.
+\item \textbf{El rosbag.} Al grabar la cámara desde la computadora del laboratorio, imagen y
+scan se cortaban juntos. Se grabó sin RViz ni nada más suscripto a la imagen, moviendo el robot
+despacio y con paradas de unos 5~s en cada posición, para que en algún momento llegaran cuadros.
+Quedaron 941 imágenes en 22~min ($\sim$0,7~Hz).
+\item \textbf{El freno.} Si dejaba de llegar el scan, \topico{tpf\_nav} seguía navegando
+solo con la odometría. Se agregó el freno por \topico{/scan} viejo (0,6~s), para que el robot no
+navegara a ciegas.
+\item \textbf{El detector en el robot.} Con la misión andando, el robot quedaba frenado
+casi todo el tiempo. Se preparó correr el detector en la computadora del robot y mandar por Wi-Fi
+solo las detecciones y, como plan~B, un nodo que reenviara la imagen a 2~Hz desde el robot. No se
+pudieron usar porque no estaba permitido entrar al robot por ssh. Tampoco se podía bajar la
+frecuencia de la cámara, porque el driver la lee solo al arrancar.
+\item \textbf{La cámara bajo demanda.} Con lo único que se podía controlar
+(cuándo escucha la imagen el detector), se abrió la cámara solo en las pausas de mirar, en ventanas
+cortas. Así la misión llegó al cono, pero lenta, porque el \topico{/scan} siguió cortándose hasta
+29~s.
+\item \textbf{Otra red.} Se pasó a una red Wi-Fi aparte, y con ella el problema
+desapareció sin cambiar el código.
 \end{enumerate}
 
 \paragraph{El entorno del laboratorio.} El robot está en un \topico{ROS\_DOMAIN\_ID} distinto del que
 deja la computadora del laboratorio por defecto, y una terminal con el dominio equivocado no ve al
-robot sin dar ningún error; terminamos fijándolo con un script (\topico{entorno\_lab.sh}) en cada
-terminal. Los tópicos del robot a veces desaparecían y había que reiniciarlo (posiblemente por la
-batería). El repositorio es privado y desde esa computadora no se podía clonar ni subir, así que llevábamos el
-código en un \emph{git bundle} y traíamos los resultados y los bags comprimidos por mail, por lo que
-lo que se cambiaba en el laboratorio tenía que integrarse después a mano. Y como cada visita era corta,
-un error que en casa se encuentra en minutos costó un día entero. El 18/11 la misión no arrancó porque
-el launch no abría RViz y no mostraba ningún error.
+robot ni da ningún error. Se terminó fijando el dominio con un script (\topico{entorno\_lab.sh}) en
+cada terminal. Los tópicos del robot a veces desaparecían y había que reiniciarlo (posiblemente por
+la batería). El repositorio es privado y desde esa computadora no se podía clonar ni subir, así que
+el código se llevaba en un \emph{git bundle} y los resultados y los bags comprimidos se traían por
+mail, y los cambios hechos en el laboratorio tenían que integrarse después a mano. Como cada visita
+era corta, un error que en casa se encuentra en minutos costó un día entero, como cuando la misión no
+arrancaba porque el launch no abría RViz y no mostraba ningún error.
 
 \subsection{Preguntas}
 
 \pregunta{1}{¿Qué dificultades encontraron al detectar los conos rojos en el entorno real? ¿Cómo
 hicieron para reducir los falsos positivos y falsos negativos?}
-Los distractores fueron conos azules y cajas rojas (el 17/11), más lo rojo que ya hay en el aula, como un
-cartel en la pared y el borde de una mesa. El 20/11 había 1 o 2 conos rojos y entre 3 y 5 azules. No
-hubo conos naranjas, aunque el detector tiene un filtro para ellos por la consigna. Las dificultades:
-(i) las \textbf{cajas rojas} son del mismo color que el cono; (ii) la cámara es de 320$\times$240, así
-que un cono a 3,4~m mide 25 píxeles de alto y a 4,8~m, 16; y, la mayor, (iii) \textbf{las imágenes
-llegaban de a ráfagas}, porque sin comprimir son unos 230~KB por cuadro, y por la red del laboratorio
-recibimos 0,3--0,4 cuadros por segundo de los 20 que publica la cámara, con intervalos de 10 a 20~s
-sin ninguno.
+Los distractores fueron conos azules y cajas rojas (en la grabación del rosbag), más lo rojo que ya hay en el aula,
+como un cartel en la pared y el borde de una mesa. En las corridas de la misión había 1 o 2 conos
+rojos y entre 3 y 5 azules. No hubo conos naranjas, aunque el detector tiene un filtro para ellos por la consigna. Las
+dificultades fueron tres: (i) las \textbf{cajas rojas} son del mismo color que el cono, (ii) la
+cámara es de 320$\times$240, así que un cono a 3,4~m mide 25 píxeles de alto y a 4,8~m, 16, y, la
+mayor, (iii) \textbf{las imágenes llegaban de a ráfagas}, porque sin comprimir son unos 230~KB por
+cuadro, y por la red del laboratorio se recibían 0,3--0,4 cuadros por segundo de los 20 que publica
+la cámara, con intervalos de 10 a 20~s sin ninguno.
 
-Para los \textbf{falsos positivos}: el filtro de forma cónica (ancho arriba menor al 60\,\% del de
-abajo, que descarta cajas), el de apoyo en el piso (descarta lo rojo de la pared y de las mesas) y, sobre
-todo, la confirmación temporal (3 observaciones del mismo lugar del mapa en al menos 0,8~s, descartando
-las que caen dentro de una pared). Para los \textbf{falsos negativos}: umbrales de saturación y brillo
-bajos (S$\ge$120, V$\ge$60) para tolerar sombras, que la confirmación temporal permite aflojar; pausas
-con el robot quieto en cada sector para que lleguen cuadros nítidos; que una candidata solo se borre si
-\emph{debería} verse desde la pose actual y no se ve; y que la exploración cuente como ``mirado'' solo
-el piso a menos de 2,5~m, para que el robot se acerque lo suficiente.
+Para los \textbf{falsos positivos} se usaron el filtro de forma cónica (ancho arriba menor al
+60\,\% del de abajo, que descarta cajas), el de apoyo en el piso (descarta lo rojo de la pared y de
+las mesas) y, sobre todo, la confirmación temporal (3 observaciones del mismo lugar del mapa en al
+menos 0,8~s, descartando las que caen dentro de una pared). Para los \textbf{falsos negativos} se
+tomaron cuatro medidas: (i) umbrales de saturación y brillo bajos (S$\ge$120, V$\ge$60) para tolerar
+sombras, algo que la confirmación temporal permite, (ii) pausas con el robot quieto en cada sector
+para que lleguen cuadros nítidos, (iii) borrar una candidata solo si \emph{debería} verse desde la
+pose actual y no se ve, y (iv) contar como ``mirado'' en la exploración solo el piso a menos de
+2,5~m, para que el robot se acerque lo suficiente.
 
-Lo medimos cuadro por cuadro sobre el rosbag del 17/11. De sus 941 imágenes guardamos 1 de cada 5
-(189), marcamos a mano en cuáles se ve un cono rojo (36) y corrimos el detector con la configuración
-del robot (Tabla~\ref{tab:detector}). No hubo \textbf{ningún falso positivo}, ni con las cajas rojas, ni con
-el cartel, ni con la mesa, ni con los conos azules. Todos los errores son \textbf{falsos negativos de conos
-lejanos}. Detecta todos los conos hasta 2,2~m, la mitad a 3,4~m y 1 de 18 a 4,5--5~m, donde el
-cono mide menos de 20 píxeles y el filtro de forma ya no puede decidir. Por eso no cambiamos los
-umbrales que habíamos fijado antes del laboratorio, porque ya no daban falsos positivos, y los conos lejanos
-no se recuperan aflojando el color sino acercándose, que es lo que hace la exploración. En la misión
-del 20/11 el robot siempre fue a un cono rojo y nunca a uno azul.
+Se midió cuadro por cuadro sobre el rosbag grabado en el aula. De sus 941 imágenes se guardó 1 de cada 5
+(189), se marcó a mano en cuáles se ve un cono rojo (36) y se corrió el detector con la configuración
+del robot (Tabla~\ref{tab:detector}). No hubo \textbf{ningún falso positivo}, ni con las cajas rojas,
+ni con el cartel, ni con la mesa, ni con los conos azules. Todos los errores fueron \textbf{falsos
+negativos de conos lejanos}. Se detectaron todos los conos hasta 2,2~m, la mitad a 3,4~m y 1 de 18 a
+4,5--5~m, donde el cono mide menos de 20 píxeles y el filtro de forma ya no puede decidir. Por eso no
+se cambiaron los umbrales que se habían fijado antes del laboratorio, porque ya no daban falsos
+positivos, y los conos lejanos no se recuperan aflojando el color sino acercándose, que es lo que
+hace la exploración. En las corridas de la misión el robot siempre fue a un cono rojo y nunca a uno azul.
 
-\begin{table}[t]
+\begin{table}[H]
 \centering\small
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -317,7 +325,7 @@ $\sim$3,4~m & 4 & 2 & 25 \\
 Sin cono & 153 & 0 (FP) & \\
 \bottomrule
 \end{tabular}
-\caption{Detector sobre 189 imágenes del rosbag del 17/11 con la configuración del robot. VP~=~17,
+\caption{Detector sobre 189 imágenes del rosbag del aula con la configuración del robot. VP~=~17,
 FP~=~0, FN~=~19 (precisión 1,00, \emph{recall} 0,47). Distancias estimadas por el detector o, para los
 conos no detectados, por su tamaño aparente.}
 \label{tab:detector}
@@ -327,43 +335,45 @@ conos no detectados, por su tamaño aparente.}
 navegación robusta en el entorno real: percepción, localización, planificación o control? ¿Cómo lo
 determinaron experimentalmente?}
 La \textbf{percepción}, pero por cómo llega la imagen y no por el detector. La imagen sin comprimir
-(unos 230~KB por cuadro, 4,6~MB/s a 20~Hz) satura el Wi-Fi entre el robot y la computadora, y al
-saturarlo se lleva puesto también el \topico{/scan}. Lo determinamos cambiando una sola cosa por vez:
+(unos 230~KB por cuadro, 4,6~MB/s a 20~Hz) satura el Wi-Fi entre el robot y la computadora y, al
+saturarlo, se lleva puesto también el \topico{/scan}. Se determinó cambiando una sola cosa por vez:
 \begin{itemize}[nosep,leftmargin=*]
-\item \textbf{Con y sin cámara} (17/11). Con solo el LIDAR, el \topico{/scan} llegaba estable a
-7,4~Hz; al sumar la cámara, imagen y scan se cortaban \emph{juntos} unos 28~s, más de 40 veces en
+\item \textbf{Con y sin cámara} (grabación del rosbag). Con solo el LIDAR, el \topico{/scan} llegaba estable a
+7,4~Hz. Al sumar la cámara, imagen y scan se cortaban \emph{juntos} unos 28~s, más de 40 veces en
 22~min, mientras la odometría (mensajes chicos) seguía llegando a 10~Hz.
-\item \textbf{Abriendo y cerrando la cámara} (20/11, mañana). Con el detector escuchando todo el
-tiempo llegaban 0,3 cuadros/s y el \topico{/scan} no llegaba; al cerrarlo volvía a 7,6~Hz. Con la
-cámara abierta 1,6~s llegaron 8 cuadros sin afectar el scan; abierta 30~s llegaron 4 y el scan tardó
+\item \textbf{Abriendo y cerrando la cámara} (red del laboratorio). Con el detector escuchando todo el
+tiempo llegaban 0,3 cuadros/s y el \topico{/scan} no llegaba. Al cerrarlo, volvía a 7,6~Hz. Con la
+cámara abierta 1,6~s llegaron 8 cuadros sin afectar el scan. Abierta 30~s, llegaron 4 y el scan tardó
 26~s en volver.
-\item \textbf{Cambiando solo la red} (20/11, tarde). Con el mismo código, en otra red el
+\item \textbf{Cambiando solo la red}. Con el mismo código, en otra red el
 \topico{/scan} se mantuvo a 7,5~Hz con la cámara abierta todo el tiempo, y la mediana hasta el primer
 cono bajó de 190~s a 46~s (Tabla~\ref{tab:real}).
 \end{itemize}
 El efecto se encadena. Sin \topico{/scan} la localización solo predice con la odometría, así que
-\topico{tpf\_nav} frena (no avanza si no llegó un scan en 0,6~s); el 19/11 el robot quedó frenado
-en el giro inicial de la misión. Un problema de comunicación de la cámara se veía como un robot que no
+\topico{tpf\_nav} frena (no avanza si no llegó un scan en 0,6~s). En las primeras pruebas de la misión el robot
+quedó frenado en el giro inicial de la misión. Un problema de comunicación de la cámara se veía como un robot que no
 navegaba.
-Los otros componentes los descartamos midiendo. La \textbf{localización} se mantuvo a 5--18~cm de la
+Los otros componentes se descartaron midiendo. La \textbf{localización} se mantuvo a 5--18~cm de la
 pose que mejor explica cada scan y no se perdió en ninguno de los 29 cortes (``Robustez de la
-localización''). El \textbf{control} siguió las velocidades ordenadas en los tramos rectos de la mañana. La
-\textbf{planificación} fue la segunda limitación, en tres situaciones: con el mapa girado 62\grado{}
-las rutas de A* salían en escalera (lo corregimos con el suavizado); en la llegada, el cono era un
-obstáculo para la evasión (\topico{mision8}, \topico{mision\_red2\_6}); y con varias personas
-moviéndose el robot replanificaba para esquivar una, aparecía otra y volvía a replanificar, a veces
-hacia la ruta original, porque la evasión reacciona a lo que ve pero no predice el movimiento.
+localización''). El \textbf{control} siguió las velocidades ordenadas en los tramos rectos de las
+corridas con la red del laboratorio. La \textbf{planificación} fue la segunda limitación, en tres situaciones: (i) con el mapa
+girado 62\grado{} las rutas de A* salían en escalera (se corrigió con el suavizado), (ii) en la
+llegada, el cono era un obstáculo para la evasión (\topico{mision8}, \topico{mision\_red2\_6}), y
+(iii) con varias personas moviéndose, el robot replanificaba para esquivar una, aparecía otra y
+volvía a replanificar, a veces hacia la ruta original, porque la evasión reacciona a lo que ve pero
+no predice el movimiento.
 
 \pregunta{3}{¿Qué estrategia utilizaron para decidir hacia dónde explorar cuando todavía no habían
 detectado ningún cono? ¿Por qué consideran que esa estrategia es adecuada?}
-\emph{Next-best-view} por cobertura de la cámara, es decir, ir al punto que deja ver más piso todavía no mirado
-por unidad de costo (distancia por camino más giro) y, ahí, girar solo hacia los sectores con algo
-por ver. Es adecuada porque en esta misión el mapa ya se conoce (lo hicimos en la Parte~A); lo que no
-se conoce es \emph{dónde miró la cámara}. La exploración por fronteras \citep{yamauchi1997frontier}
-busca el borde entre lo conocido y lo desconocido del mapa del LIDAR, que acá no existe, y el LIDAR ve
-360\grado{} a 12~m mientras la cámara ve 61\grado{} y detecta conos a unos pocos metros, así que
-``mapeado'' no implica ``mirado''. Contar el piso mirado con el campo de visión y el alcance real de
-la cámara mide justo lo que importa para encontrar un cono, y dividir por el camino real (no la
-distancia en línea recta) evita ir y volver a través de paredes. Además termina, porque cuando no queda piso
-sin mirar alcanzable, se sabe que no hay más conos visibles desde zonas transitables. En la
-simulación cubrió el 92\,\% del piso del café antes de declarar la exploración completa.
+Se usó \emph{next-best-view} por cobertura de la cámara, es decir, ir al punto que deja ver más piso
+todavía no mirado por unidad de costo (distancia por camino más giro) y, ahí, girar solo hacia los
+sectores con algo por ver. Es adecuada porque en esta misión el mapa ya se conoce (se hizo en la
+Parte~A). Lo que no se conoce es \emph{dónde miró la cámara}. La exploración por fronteras
+\citep{yamauchi1997frontier} busca el borde entre lo conocido y lo desconocido del mapa del LIDAR, que
+acá no existe. Además, el LIDAR ve 360\grado{} a 12~m mientras la cámara ve 61\grado{} y detecta
+conos a unos pocos metros, así que ``mapeado'' no implica ``mirado''. Contar el piso mirado con el
+campo de visión y el alcance real de la cámara mide justo lo que importa para encontrar un cono, y
+dividir por el camino real (no la distancia en línea recta) evita ir y volver a través de paredes.
+La estrategia también tiene un criterio de fin: cuando no queda piso sin mirar alcanzable, se sabe
+que no hay más conos visibles desde zonas transitables. En la simulación cubrió el 92\,\% del piso
+del café antes de declarar la exploración completa.
