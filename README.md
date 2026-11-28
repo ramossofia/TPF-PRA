@@ -102,5 +102,5 @@ Necesitan `numpy`, `scipy`, `opencv-python` y `pyyaml`. Al 24/11 pasan todas (41
 | B | Localización, A*, seguimiento, ángulo final, re-planificación, evasión, máquina de estados | `tpf_nav/` (`docs/arquitectura.md`, `README.md`) |
 | C | Mapeo, localización y navegación en el robot real | `slam_real.launch.py`, `tpf_conos/launch/nav_real.launch.py`, `tpf_nav/config/nav_real.yaml` |
 | C | Detección de conos rojos con distractores, cono visto por un hueco | `tpf_conos/` (detector, `mision_core.py`, escenarios `huecos`/`hueco_frente` en sim) |
-| C | Video del robot buscando y llegando a un cono | **falta agregar el link** (en el informe, sección C) |
-| A, B, C | Informe con desarrollo y preguntas | `informe/` (borrador; `grep -rn pendiente informe/secciones`) |
+| C | Video del robot buscando y llegando a un cono | [carpeta de Drive](https://drive.google.com/drive/folders/105K3T7dQTfZUjLglShZKsYe-Iq9eZnZX) (link también en el informe, sección C) |
+| A, B, C | Informe con desarrollo y preguntas | `informe/` (`make` en `informe/` genera `informe.pdf`) |

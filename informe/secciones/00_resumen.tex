@@ -4,15 +4,15 @@ el robot real. Para el mapeo usamos un FastSLAM propio con grilla de ocupación 
 por scan matching, que baja el error de trayectoria de 47,6~cm (versión vainilla) a 3,9~cm y produce
 un mapa del café sin celdas fantasma y con 100\,\% de precisión contra la geometría del mundo. Sobre
 ese mapa, la navegación combina localización Monte Carlo, A* con inflado y costo por cercanía a
-paredes, pure pursuit y una máquina de estados con evasión de obstáculos no mapeados: en la
+paredes, pure pursuit y una máquina de estados con evasión de obstáculos no mapeados, y en la
 simulación cumple todos los requisitos de la consigna con un error de localización de unos 3~cm.
 Para la búsqueda de conos rojos agregamos un detector por color y forma con confirmación temporal y
 una exploración por cobertura de la cámara que, al ver un cono por un hueco, rodea la pared. En el
 robot real, el mapa y la localización funcionaron como en la simulación, aun con la base mecanum
 deslizando en los giros. El principal limitante fue la imagen sin comprimir por Wi-Fi, que cortaba
-también el LIDAR: con la red del laboratorio, abriendo la cámara solo con el robot quieto, la misión
+también el LIDAR. Con la red del laboratorio, abriendo la cámara solo con el robot quieto, la misión
 llegó al cono rojo en 3 corridas (mediana de 190~s); con otra red y el mismo código, llegó a los dos
-conos rojos en 4 corridas (primer cono: mediana de 46~s), sin ir nunca a un distractor. Sobre 189
+conos rojos en 4 corridas (mediana de 46~s hasta el primer cono), sin ir nunca a un distractor. Sobre 189
 imágenes del aula, el detector no dio ningún falso positivo y detectó todos los conos a menos de
 2,2~m.
 \end{abstract}

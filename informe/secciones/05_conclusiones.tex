@@ -3,7 +3,7 @@
 \label{sec:conclusiones}
 
 \paragraph{Qué funcionó.} La propuesta mejorada por scan matching es lo que hace converger al
-FastSLAM: con ella el resultado deja de depender del modelo de movimiento y de la cantidad de
+FastSLAM. Con ella el resultado deja de depender del modelo de movimiento y de la cantidad de
 partículas (5 alcanzan) y pasa a depender de la geometría que ve el LIDAR. El mapa resultante sirvió
 para la Parte~B, y el mismo paquete, ajustando dos parámetros del modelo del mapa, mapeó el aula
 real. La navegación cumplió todos los requisitos en la simulación, y en el robot real la misma
@@ -12,28 +12,28 @@ equivocarse más de 100\grado{} en la orientación. La misión completa encontr�
 el aula sin confundirse con los distractores.
 
 \paragraph{Qué aprendimos midiendo.} La calidad de un mapa para navegar depende sobre todo de que esté
-\emph{completo}: una pared faltante produce errores de metros y deja al filtro seguro y equivocado,
+\emph{completo}. Una pared faltante produce errores de metros y deja al filtro seguro y equivocado,
 mientras que bajar la resolución a 20~cm casi no cambia nada. Las métricas que no miran la verdad de
-terreno pueden engañar: el primer mapa del café parecía bueno contra el mapa de referencia del bag, y
+terreno pueden engañar. El primer mapa del café parecía bueno contra el mapa de referencia del bag, y
 la nube de partículas parecía concentrada mientras el error era de 5~m. Cuando no hay verdad de
-terreno, como en el aula, igual se puede medir algo útil: qué fracción de los rayos explica el mapa
-con la pose estimada, y si hay otra pose cercana que los explique mucho mejor.
+terreno, como en el aula, igual se puede medir algo útil, como la fracción de los rayos que explica el mapa
+con la pose estimada y si hay otra pose cercana que los explique mucho mejor.
 
 \paragraph{Qué limitó en el robot real.} No los algoritmos de estimación sino lo que los rodea. Sobre
-todo el ancho de banda: cambiando solo la red, la misma misión pasó de tardar 190~s a 46~s hasta el
+todo el ancho de banda. Cambiando solo la red, la misma misión pasó de tardar 190~s a 46~s hasta el
 primer cono. Después, la llegada al cono, que para la evasión es un obstáculo más, y lo que en la
 simulación no existe: tópicos que desaparecen, gente que se mueve y un mapa girado respecto de la
 grilla del planificador.
 
 \paragraph{Qué haríamos distinto.} \emph{Que el LIDAR decida cuándo mirar.} El LIDAR manda mensajes
-chicos, ve 360\grado{} y ya sabe dónde hay algo nuevo: \topico{tpf\_nav} separa en cada scan los retornos
+chicos, ve 360\grado{} y ya sabe dónde hay algo nuevo, porque \topico{tpf\_nav} separa en cada scan los retornos
 que el mapa no explica, y un cono de 28~cm aparece ahí (en \topico{mision8} era justamente lo que no lo
 dejaba llegar). Haríamos la exploración con el LIDAR, y solo cuando aparece un objeto no mapeado del
 tamaño de un cono, el robot se detiene, gira hacia él y prende la cámara unos segundos para confirmar
 el color. Así la cámara viaja muy poco por el Wi-Fi, la misión no depende de tener una red aparte y no
-hace falta barrer el aula girando, que es donde más desliza la base. Además: integrar desde el diseño
-el cono objetivo con la evasión, en lugar de agregar reglas de llegada después; medir con cinta la
-posición de los conos para tener el error real de la aproximación; grabar también la incertidumbre del
-filtro; vigilar en línea la fracción de rayos que explica el mapa, para detectar cuando el filtro está
-seguro y equivocado; y planificar con más direcciones (o en un marco alineado con el aula) en lugar de
+hace falta barrer el aula girando, que es donde más desliza la base. Además, integraríamos desde el
+diseño el cono objetivo con la evasión, en lugar de agregar reglas de llegada después; mediríamos con
+cinta la posición de los conos para tener el error real de la aproximación; grabaríamos también la
+incertidumbre del filtro; vigilaríamos en línea la fracción de rayos que explica el mapa, para detectar cuando el filtro está
+seguro y equivocado; y planificaríamos con más direcciones (o en un marco alineado con el aula) en lugar de
 suavizar la ruta después.
