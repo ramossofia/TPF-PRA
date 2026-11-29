@@ -1,4 +1,0 @@
-# Configuración de latexmk (la lee también LaTeX Workshop de VS Code al compilar en esta carpeta).
-$pdf_mode = 1;           # pdflatex
-$bibtex_use = 2;         # corre bibtex cuando hace falta y borra el .bbl al limpiar
-$pdflatex = 'pdflatex -synctex=1 -interaction=nonstopmode -file-line-error %O %S';

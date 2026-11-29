@@ -1,4 +1,0 @@
-{"x": 7.421801862277246, "y": -7.257771631509332, "t": 0.0, "evento": "inicio"}
-{"desde": "INICIANDO", "hacia": "MIRANDO", "motivo": "5 sectores con algo por ver", "t": 0.0, "evento": "estado"}
-{"duracion": 1.6, "cuadros": 6, "candidato_sin_confirmar": false, "t": 1.6, "evento": "pausa"}
-{"duracion": 1.6, "cuadros": 6, "candidato_sin_confirmar": false, "t": 63.8, "evento": "pausa"}

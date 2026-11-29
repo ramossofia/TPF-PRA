@@ -1,7 +1,0 @@
-[G8_computo] num_particles=5 s0: ATE 3.6 cm, prec 95.0%, rec 94.5%, fant 61, 40 ms/upd, 9s
-[G8_computo] num_particles=10 s0: ATE 3.6 cm, prec 95.5%, rec 97.7%, fant 51, 79 ms/upd, 17s
-[G8_computo] num_particles=60 s0: ATE 4.0 cm, prec 95.2%, rec 97.9%, fant 55, 462 ms/upd, 102s
-[G8_computo] map_beam_step=2 s0: ATE 3.5 cm, prec 94.8%, rec 94.2%, fant 54, 179 ms/upd, 39s
-[G8_computo] map_beam_step=3 s0: ATE 4.0 cm, prec 95.4%, rec 98.1%, fant 48, 145 ms/upd, 32s
-[G8_computo] num_particles=100 s0: ATE 3.5 cm, prec 95.0%, rec 94.4%, fant 60, 753 ms/upd, 166s
-FIN

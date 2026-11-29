@@ -1,6 +1,0 @@
-{"x": 7.031218744292758, "y": -7.077305492447545, "t": 0.0, "evento": "inicio"}
-{"desde": "INICIANDO", "hacia": "MIRANDO", "motivo": "6 sectores con algo por ver", "t": 0.0, "evento": "estado"}
-{"duracion": 1.6, "cuadros": 8, "candidato_sin_confirmar": false, "t": 1.6, "evento": "pausa"}
-{"duracion": 30.0, "cuadros": 3, "candidato_sin_confirmar": false, "t": 34.6, "evento": "pausa"}
-{"duracion": 1.6, "cuadros": 6, "candidato_sin_confirmar": false, "t": 84.2, "evento": "pausa"}
-{"duracion": 30.0, "cuadros": 4, "candidato_sin_confirmar": false, "t": 114.4, "evento": "pausa"}
