@@ -20,7 +20,7 @@ la misma posición con otro ángulo).
 
 | Nodo | Qué hace |
 |---|---|
-| `detector` | Imagen → conos rojos en `base_link`. Usa umbral HSV en las dos bandas del rojo, morfología y filtros de forma (relación alto/ancho y llenado del bbox). Exige que el pie del cono esté debajo del horizonte y que el blob se angoste hacia arriba (forma cónica: descarta mochilas, sillas o cajas rojas del mismo alto), y rechaza el naranja contando píxeles naranjas alrededor del blob. La distancia sale de la profundidad si el cuadro es reciente (`max_edad_profundidad`); si no, de la intersección del pie con el piso combinada con el tamaño aparente. Después se corrige con el retorno del LIDAR en esa dirección. |
+| `detector` | Imagen → conos rojos en `base_link`. Usa umbral HSV en las dos bandas del rojo, morfología y filtros de forma (relación alto/ancho y llenado del bbox). Exige que el pie del cono esté debajo del horizonte y que el blob se angoste hacia arriba (forma cónica: descarta mochilas, sillas o cajas rojas del mismo alto), y rechaza el naranja contando píxeles naranjas alrededor del blob. La distancia sale de la profundidad si el cuadro es reciente (`max_edad_profundidad`). Si no, sale de la intersección del pie con el piso combinada con el tamaño aparente. Después se corrige con el retorno del LIDAR en esa dirección. |
 | `detector_falso` | Lo mismo en simulación, porque en macOS Gazebo no renderiza la cámara. Toma la pose real y los conos del escenario. Simula el campo de visión, la oclusión por paredes, una probabilidad de detección menor a 1, ruido, confusión con el naranja, falsos positivos y descarte de cuadros movidos al girar. |
 | `mision` | Rastreo, exploración, aproximación y máquina de estados (ver abajo). |
 | `spawn_escenario` | Pone en Gazebo los conos y paredes de un escenario. |
@@ -52,14 +52,46 @@ ros2 launch tpf_conos mision_sim.launch.py escenario:=huecos
 ros2 launch tpf_conos mision_sim.launch.py escenario:=abierto gui:=false log:=/tmp/m.jsonl
 ```
 
-Robot real (ver `docs/guia_lab_2.md`; mapa del aula y zonas prohibidas por defecto):
+Robot real (mapa del aula y zonas prohibidas por defecto).
+
+**En cada terminal** (launch, RViz, bag, teleop), cargar el entorno con el `ROS_DOMAIN_ID` del robot de
+ese día. Todas las terminales tienen que tener el mismo número:
+```bash
+source ~/ws_tpf2/src/TPF-PRA/tpf_conos/docs/entorno_lab.sh <ID>   # sin número usa 11
+```
+Es `source`, no `bash`. El `.bashrc` de la compu del labo deja el dominio en 0, y el script además
+reinicia el daemon de ROS (si no, `ros2 topic list` sale vacío). Si los tópicos del robot desaparecen,
+revisar `echo $ROS_DOMAIN_ID`, probar `ros2 topic list --no-daemon` y, si sigue vacío, reiniciar el robot.
+No se puede entrar al robot por ssh: todo corre en la compu.
+
 ```bash
 ros2 launch tpf_conos nav_real.launch.py                          # solo navegacion
 ros2 launch tpf_conos mision_real.launch.py log:=$HOME/mision.jsonl
 # red que aguanta la imagen: camara siempre abierta y seguir buscando otros conos
 ros2 launch tpf_conos mision_real.launch.py camara_bajo_demanda:=false buscar_todos:=true log:=$HOME/mision.jsonl
 ```
-Corridas en el aula del 20/11 (logs, tabla y trayectorias): `resultados_experimentos/parteC/real/lab3_20nov/`.
+Dar "2D Pose Estimate" en RViz y la misión arranca sola. Con la cámara bajo demanda no abrir nada más
+que reciba `/cam_1/color/image_raw` (ni en RViz ni `rqt_image_view`): esa suscripción vuelve a tapar el `/scan`.
+
+### Datos del aula (no están en el repo)
+- Rosbag del aula (17/11, 22 min, 245 MB, con imágenes, conos rojos y azules y cajas rojas):
+  [Drive](https://drive.google.com/drive/folders/1wGdsl7XL0n9Xe1OIdc2aBS3OEytSudfA?usp=drive_link), carpeta `bag_conos_aula`.
+- Misiones del 20/11 (bags sin imágenes de las dos redes y los 17 logs `.jsonl`):
+  [Drive](https://drive.google.com/drive/folders/1WjSl8MsUh36K7LK7ZLw6sQLlCBld7vE0?usp=drive_link),
+  archivo `tpf_lab_20nov_v3.tar.gz` en la carpeta `bags_mision20nov`.
+
+### De dónde salen los valores medidos del robot real
+| Medida en el lab | Parámetro |
+|---|---|
+| Chasis 24 × 20 × 20 cm (media diagonal 15,6 cm) | `robot_radius: 0.17` en `nav_real.yaml` |
+| Cámara Orbbec Astra 320×240, fx = 271,8 → 2·atan(160/271,8) = 61° | `fov_h: 1.06` |
+| Posición de la cámara, de la TF `base_link` → `cam_1_link` | `cam_x: 0.057`, `cam_y: 0.0` |
+| Lente a 11 cm del piso y conos de 28 cm de alto | `v_altura_camara: 0.11`, `v_altura_cono: 0.28` |
+| LIDAR montado girado 180° (TF `base_link` → `laser_link`: yaw = π, x = 0,043, z = 0,110) | `laser_yaw: 3.14159`, `laser_x: 0.043` |
+
+El LIDAR mide en un plano a 11 cm del piso: de los bancos del aula solo ve las patas. Por eso el SLAM del
+aula usa `tpf_slam/config/slam_real.yaml` (`l_free` −0,15 y `max_map_range` 3,5) y las islas de bancos
+están como zonas prohibidas.
 
 Ajuste del detector sobre un rosbag:
 ```bash
@@ -72,7 +104,7 @@ ros2 run tpf_conos ajustar_hsv <carpeta> --evaluar etiquetas.csv     # VP/FP/FN
 
 | Tópico | Tipo | |
 |---|---|---|
-| `/conos/observaciones` | PoseArray (`base_link`) | Un mensaje por cuadro; vacío = no hay rojos. `position.z` es la incertidumbre radial (m). |
+| `/conos/observaciones` | PoseArray (`base_link`) | Un mensaje por cuadro. Vacío = no hay rojos. `position.z` es la incertidumbre radial (m). |
 | `/conos/objetivo` | PointStamped (`map`) | Coordenada estimada del cono al que se va. |
 | `/conos/llegada` | PointStamped | Se publica al llegar a un cono. |
 | `/conos/estado_mision` | String | Estado de la máquina. |
@@ -85,8 +117,10 @@ ros2 run tpf_conos ajustar_hsv <carpeta> --evaluar etiquetas.csv     # VP/FP/FN
 - `config/conos_sim.yaml`, `config/conos_real.yaml`: parámetros (lo marcado VERIFICAR se mide en el lab).
 - `../tpf_nav/config/nav_real.yaml`: `tpf_nav` para el robot real.
 - Mapas del aula (se conservan los originales y los modificados): `maps/mapa_aula.*` y `maps/mapa_aula_v2.*` son
-  los que salieron de `tpf_slam` tal cual; `maps/mapa_aula_limpio.*` y `maps/mapa_aula_v2_limpio.*` son los
-  modificados después (recortado lo de afuera del aula, ver `docs/notas_lab.md`, paso 4).
-- `maps/mapa_aula_v2_limpio.*`: mapa del aula real que usan los launch; `maps/mapa_aula_v2_zonas.yaml`: zonas prohibidas (islas de mesas con sillas) que usan `tpf_nav` y la mision.
+  los que salieron de `tpf_slam` tal cual. `maps/mapa_aula_limpio.*` y `maps/mapa_aula_v2_limpio.*` son los
+  modificados después: se dejó solo el espacio libre conectado al interior del aula (los huecos de pared de
+  hasta ~25 cm se cierran solo para decidir qué es "adentro") y lo de afuera quedó desconocido.
+- `docs/entorno_lab.sh`: entorno para la compu del labo (ver "Robot real" arriba).
+- `maps/mapa_aula_v2_limpio.*`: mapa del aula real que usan los launch. `maps/mapa_aula_v2_zonas.yaml`: zonas prohibidas (islas de mesas con sillas) que usan `tpf_nav` y la mision.
 - `escenarios/*.yaml`: conos y paredes de prueba. `maps/mapa_cafe_huecos.*` es `mapa_cafe` con las paredes del escenario dibujadas (`tools/mapa_escenario.py`).
 - `test/`: `python3 test/test_vision.py` (imágenes sintéticas: rojo a varias distancias, sombra, naranja, azul, rojo en la pared, ruido, objetos rojos no cónicos) y `test/probar_detector_ros.py` (el nodo dentro de ROS) y `python3 test/test_mision_core.py` (rastreo, línea de vista por el hueco, aproximación rodeando, exploración completa).

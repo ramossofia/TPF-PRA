@@ -1,5 +1,5 @@
 # Robot real en el aula. Lo marcado con VERIFICAR se ajusta en el lab
-# (ver docs/checklist_lab.md).
+# (origen de cada valor medido: tabla en tpf_conos/README.md).
 mision_conos:
   ros__parameters:
     odom_topic: /odom

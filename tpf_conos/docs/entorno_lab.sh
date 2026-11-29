@@ -13,7 +13,7 @@ source /opt/ros/humble/setup.bash
 if [ -f "$WS/install/setup.bash" ]; then
     source "$WS/install/setup.bash"
 else
-    echo "OJO: no existe $WS/install; primero compilar (ver guia_lab_2.md, paso 1)"
+    echo "OJO: no existe $WS/install; primero compilar (colcon build --symlink-install en $WS)"
 fi
 
 # El .bashrc de la compu deja el dominio en 0.

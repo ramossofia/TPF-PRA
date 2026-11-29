@@ -11,8 +11,8 @@ seguimiento Pure Pursuit, deteccion reactiva de obstaculos y una maquina de esta
 - Launch de mapa + navegacion: `launch/nav.launch.py`.
 - Launch de simulacion + mapa + navegacion: `launch/nav_sim.launch.py`.
 - Pruebas sinteticas ejecutables sin ROS: `test/test_nav_core.py`, `test/test_mejoras.py` y `test/test_nodo_lazo_cerrado.py` (41 pruebas en total).
-- Probado en Gazebo Classic (14/11, escenarios S1–S6 de `RESULTADOS_EXPERIMENTOS.md`) y en el robot real del
-  aula (18/11 y 20/11, con `config/nav_real.yaml`; ver `tpf_conos/docs/notas_lab.md`). Depende del paquete externo
+- Probado en Gazebo Classic (14/11, escenarios S1–S6, resultados en el informe, Parte B) y en el robot real del
+  aula (18/11 y 20/11, con `config/nav_real.yaml`, ver el informe, Parte C). Depende del paquete externo
   `yahboom_rosmaster_gazebo` y del bring-up Classic instalado en el workspace para la simulacion.
 
 ## 2. Dependencias
@@ -23,7 +23,7 @@ ROS 2 del entorno del proyecto, `rclpy`, `numpy`, `scipy`, `geometry_msgs`,
 
 El paquete supone un robot diferencial/holonomico que acepte `Twist` en
 `/cmd_vel`, odometria `nav_msgs/Odometry` y LIDAR `sensor_msgs/LaserScan`.
-La interfaz de velocidad lineal/angular es diferencial; validar en el RosMaster
+La interfaz de velocidad lineal/angular es diferencial. Validar en el RosMaster
 si su controlador interpreta esos dos campos como se espera.
 
 ## 3. Preparar el mapa de Parte A
@@ -96,7 +96,7 @@ workspace, que no vienen dentro del ZIP de entrega.
 3. Esperar a que la pose estimada `/amcl_pose` se estabilice.
 4. Seleccionar **2D Goal Pose** y marcar destino + orientacion final. El nodo
    toma `/goal_pose`, calcula A* y sigue la ruta.
-5. Se pueden enviar nuevos objetivos durante el movimiento o al llegar; cada
+5. Se pueden enviar nuevos objetivos durante el movimiento o al llegar. Cada
    objetivo nuevo invalida el camino anterior y dispara una nueva planificacion.
 6. Si la incertidumbre supera los umbrales, el robot se detiene y pasa a
    `LOCALIZACION_PERDIDA`. Volver a usar **2D Pose Estimate**.
@@ -143,7 +143,7 @@ valores optimos hasta realizar pruebas:
 - `keepout_file`: poligonos prohibidos (islas de mesas) que A* no cruza.
 - `ignorar_topic`, `ignorar_radio`, `ignorar_emergencia`, `ignorar_dist_goal`, `ignorar_ttl`: punto que no
   cuenta como obstaculo no mapeado (el cono que busca la Parte C, publicado en `/conos/objetivo`). Solo se
-  aplica si el objetivo de navegacion esta a menos de `ignorar_dist_goal` del punto; con esos retornos
+  aplica si el objetivo de navegacion esta a menos de `ignorar_dist_goal` del punto. Con esos retornos
   igual se frena a `ignorar_emergencia` m.
 
 Los valores del robot real estan en `config/nav_real.yaml`, con el motivo de cada cambio.
@@ -184,16 +184,16 @@ ros2 run tpf_nav analizar_evaluacion -- corrida_01.csv
 ```
 
 El registrador muestrea en cada `/amcl_pose` y asocia la ultima muestra recibida
-de ground truth, comando, estado y LIDAR; no es sincronizacion temporal exacta.
+de ground truth, comando, estado y LIDAR. No es sincronizacion temporal exacta.
 Para resultados finales, conservar el CSV original, YAML de parametros, mapa,
 backend y version del codigo. Comparar corridas con el mismo protocolo.
 
 ## 11. Limitaciones conocidas que deben validarse
 
 - La localizacion Monte Carlo es local: requiere una aproximacion inicial
-  razonable de RViz; no realiza global localization desde una pose completamente
+  razonable de RViz. No realiza global localization desde una pose completamente
   desconocida.
-- El filtro utiliza likelihood field 2D y odometria; su calidad depende del mapa,
+- El filtro utiliza likelihood field 2D y odometria. Su calidad depende del mapa,
   del extrinseco del LIDAR y de la tasa/ruido de sensores.
 - A* considera celdas desconocidas como no transitables y aplica inflado
   conservador. Si el mapa no tiene pasillos suficientemente anchos, no habra ruta.
@@ -204,7 +204,7 @@ backend y version del codigo. Comparar corridas con el mismo protocolo.
 - El controlador usa `Twist.linear.x` y `Twist.angular.z`. Confirmar que el
   driver del RosMaster acepte esta interfaz.
 - La pose inicial, el mapa y las lecturas deben estar expresados en el mismo
-  frame `map`; el mapa debe tener origen sin rotacion.
+  frame `map`, y el mapa debe tener origen sin rotacion.
 - No se integra point cloud ni camara de profundidad. Esto deja abierta una
   extension futura para Parte C sin implementarla en Parte B.
 

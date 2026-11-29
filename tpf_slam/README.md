@@ -59,4 +59,4 @@ ya mapeadas para cerrar lazos.
 ## Experimentos y resultados
 
 Los experimentos de la Parte A (sensibilidad, atribución de error, grilla, velocidad, revisita, cómputo) y la
-prueba sintética sin ROS están resumidos en `Resumen_Experimentos_TPF_PRA.pdf`, en la raíz del repositorio.
+prueba sintética sin ROS están en el informe (`Informe_Saráchaga_DeFrancesco_Ramos.pdf`, Parte A), en la raíz del repositorio.
